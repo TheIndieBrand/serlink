@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1a2b">
+  <meta name="color-scheme" content="dark">
+  <title>serlink · tu segundo cerebro, y el de tu IA</title>
+  <meta name="description" content="Un segundo cerebro en Markdown que compartes con tus agentes de IA. Enlaza notas con [[corchetes]], mira crecer tu galaxia de ideas y conecta Claude u otros agentes por MCP. Entra con Discord.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://serlink.theindiebrand.es/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="serlink">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:url" content="https://serlink.theindiebrand.es/">
+  <meta property="og:title" content="serlink · tu segundo cerebro, y el de tu IA">
+  <meta property="og:description" content="Notas en Markdown que tú y tus agentes de IA leéis y escribís a la vez, con una galaxia de ideas enlazadas y un servidor MCP.">
+  <meta property="og:image" content="https://serlink.theindiebrand.es/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="serlink: Tu segundo cerebro, y el de tu IA. Constelaciones de notas sobre azul noche.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="serlink · tu segundo cerebro, y el de tu IA">
+  <meta name="twitter:description" content="Notas en Markdown que tú y tus agentes de IA leéis y escribís a la vez.">
+  <meta name="twitter:image" content="https://serlink.theindiebrand.es/og.png">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"serlink","url":"https://serlink.theindiebrand.es/","description":"Un segundo cerebro en Markdown que compartes con tus agentes de IA, con enlaces entre notas, grafo de ideas y servidor MCP.","applicationCategory":"ProductivityApplication","operatingSystem":"Web","inLanguage":"es","image":"https://serlink.theindiebrand.es/og.png","publisher":{"@type":"Organization","name":"The Indie Brand"}}</script>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24">
+      <path d="M12 3.2 6.2 6.6v10.8L12 20.8l5.8-3.4V6.6L12 3.2Z" stroke="currentColor" stroke-width="1.3" fill="none"/>
+      <circle cx="12" cy="9.2" r="2.1" fill="currentColor"/>
+      <circle cx="7.6" cy="15.4" r="1.3" fill="currentColor"/>
+      <circle cx="16.4" cy="15.4" r="1.3" fill="currentColor"/>
+      <path d="M12 11.3v3.2M10.2 13.9l-1.9 1M13.8 13.9l1.9 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.1 4.1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6.5" cy="17" r="2.3"/><circle cx="17.5" cy="6.8" r="2.3"/><circle cx="16.8" cy="17.6" r="1.8"/><path d="m8.4 15.6 7.4-7M8.9 17.4l6.1.1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14" rx="2.2"/><path d="M8 3.8v3.4M16 3.8v3.4M4.5 10h15"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.2 3.8h7.2l4.4 4.4v12H6.2z"/><path d="M13.2 3.9v4.5h4.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.8 6.6h6l1.8 2.2h8.6v9.8a1.8 1.8 0 0 1-1.8 1.8H5.6a1.8 1.8 0 0 1-1.8-1.8z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7.5 4.8h5.2a3.7 3.7 0 0 1 0 7.4H7.5zm0 7.4h6a3.6 3.6 0 0 1 0 7.2h-6z"/></symbol>
+    <symbol id="i-italic" viewBox="0 0 24 24"><path d="M15.5 4.8h-4M12.5 19.2h-4M14 4.8l-4 14.4"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.6 7.4-4.2 4.6 4.2 4.6M15.4 7.4l4.2 4.6-4.2 4.6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a3.8 3.8 0 0 0 5.4 0l2.4-2.4a3.8 3.8 0 0 0-5.4-5.4l-1.3 1.3"/><path d="M13.8 10.2a3.8 3.8 0 0 0-5.4 0l-2.4 2.4a3.8 3.8 0 0 0 5.4 5.4l1.3-1.3"/></symbol>
+    <symbol id="i-wiki" viewBox="0 0 24 24"><path d="M9.2 6.4H5.6v11.2h3.6M14.8 6.4h3.6v11.2h-3.6M10.3 9.4h3.4M10.3 12h3.4M10.3 14.6h3.4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h10M9 12h10M9 17h10"/><circle cx="5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><rect x="4.2" y="4.8" width="15.6" height="14.4" rx="2.2"/><path d="m8 12 2.4 2.4L16 8.8"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5.5 18v-4.2c0-2.9 1.6-4.8 4.2-5.6M13.5 18v-4.2c0-2.9 1.6-4.8 4.2-5.6"/></symbol>
+    <symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3.5 12s3.2-6 8.5-6 8.5 6 8.5 6-3.2 6-8.5 6-8.5-6-8.5-6Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10.2-10.2a2.3 2.3 0 0 0-3.2-3.2L5.3 16.3z"/><path d="m13.8 7.8 2.4 2.4"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="4" y="4.6" width="16" height="14.8" rx="2"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-backlinks" viewBox="0 0 24 24"><path d="M9.5 14.5 14.5 9M7.6 16.4l-1 1a3.4 3.4 0 0 1-4.8-4.8l3-3a3.4 3.4 0 0 1 4.8 0M16.4 7.6l1-1a3.4 3.4 0 0 1 4.8 4.8l-3 3a3.4 3.4 0 0 1-4.8 0"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.8 6.6h14.4M9.4 6.4V4.8h5.2v1.6M6.6 6.8l.9 13h9l.9-13M10.2 10.2v6M13.8 10.2v6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 5.5H6.2v13H10M14 8.4l3.6 3.6L14 15.6M8.8 12h8.6"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="4.2"/><path d="m11.2 12.8 8.2-8.2M15.4 8.6l2.2 2.2M17.8 6.2l2.2 2.2"/></symbol>
+    <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.011c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.211 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.211 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="m4.6 12.8 6.3-6.3h6.6v6.6l-6.3 6.3a1.6 1.6 0 0 1-2.3 0l-4.3-4.3a1.6 1.6 0 0 1 0-2.3Z"/><circle cx="14.8" cy="8.9" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18l-1.8-5.4L4.5 10.8 10.2 9z"/><path d="M18.2 16.4l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol>
+  </svg>
+
+  <div id="app-loading" class="loading">
+    <div class="loading-mark"><svg><use href="#i-logo"></use></svg></div>
+    <span id="loading-text">abriendo el cerebro…</span>
+    <p id="loading-hint" class="loading-hint">Está tardando más de lo normal. <a href="/">Recargar</a></p>
+  </div>
+
+  <div id="login" class="home hidden">
+    <header class="home-bar">
+      <a class="home-brand" href="/" aria-label="serlink, inicio"><span class="logo-chip small"><svg><use href="#i-logo"></use></svg></span><span>serlink</span></a>
+      <nav class="home-nav" aria-label="Portada">
+        <a class="btn ghost" data-login href="#">Entrar</a>
+      </nav>
+    </header>
+
+    <main class="home-main">
+      <section class="home-hero" aria-labelledby="home-title">
+        <h1 id="home-title">Tu segundo cerebro,<br><em>y el de tu IA.</em></h1>
+        <div class="home-hero-side">
+          <p>Apuntas en Markdown, enlazas ideas y tus agentes de IA leen y escriben en las mismas notas que tú.</p>
+          <div class="home-cta">
+            <a id="login-discord" class="btn primary" data-login href="#"><svg><use href="#i-discord"></use></svg>Iniciar sesión</a>
+          </div>
+          <p id="login-error" class="login-error" role="alert"></p>
+        </div>
+      </section>
+
+      <figure class="demo" aria-label="La app de serlink con notas de ejemplo">
+        <div class="demo-app" aria-hidden="true">
+          <aside class="demo-side">
+            <div class="demo-search"><svg><use href="#i-search"></use></svg>Buscar en el cerebro…</div>
+            <div class="demo-folder" style="--hue:#e0c36a"><span class="star small"></span>Diario</div>
+            <div class="demo-note">2026-12-15.md</div>
+            <div class="demo-folder" style="--hue:#8fb8ff"><span class="star small"></span>Ideas</div>
+            <div class="demo-note">Juego de cartas.md</div>
+            <div class="demo-note active">Bot de música.md</div>
+            <div class="demo-note">Mapa de recuerdos.md</div>
+            <div class="demo-folder" style="--hue:#f08a64"><span class="star small"></span>Personas</div>
+            <div class="demo-note">Lucía.md</div>
+            <div class="demo-folder demo-keep" style="--hue:#7fd6c2"><span class="star small"></span>Proyectos</div>
+            <div class="demo-note demo-keep">DisChord.md</div>
+            <div class="demo-note demo-keep"><span data-target="4" data-anchor="right">Web personal.md</span><span class="demo-mark inline">4</span></div>
+            <span class="demo-call" data-call="4"><i>4</i>Archivos .md en carpetas</span>
+          </aside>
+          <div class="demo-doc">
+            <div class="demo-crumbs">Ideas <span>›</span> <b>Bot de música</b></div>
+            <h2>Bot de música</h2>
+            <p>Un bot para el Discord de los amigos que pone la lista de la semana. Lo empecé en <a>DisChord</a> y lo hablamos con <a>Lucía</a> el <span data-target="1" data-anchor="right"><a>2026-12-15</a>.</span><span class="demo-mark inline">1</span></p>
+            <span class="demo-call" data-call="1"><i>1</i>Enlaces con [[ ]]</span>
+            <p data-dock="1">Pendiente: decidir si guarda el historial o no.</p>
+            <h3>Apunte de Claude · 16 dic</h3>
+            <p>He comparado tres librerías de audio y dejé la tabla en <a>Referencias/Bots de audio</a>. <span data-target="2" data-anchor="right">La más ligera es la segunda.</span><span class="demo-mark inline">2</span></p>
+            <span class="demo-call" data-call="2"><i>2</i>Tu IA apunta aquí también</span>
+          </div>
+          <aside class="demo-insp">
+            <svg class="demo-chart" viewBox="0 0 220 130">
+              <circle cx="110" cy="65" r="30" class="r"/><circle cx="110" cy="65" r="56" class="r"/>
+              <line x1="110" y1="65" x2="42" y2="30" style="stroke:#7fd6c2"/><line x1="110" y1="65" x2="182" y2="28" style="stroke:#f08a64"/>
+              <line x1="110" y1="65" x2="186" y2="100" style="stroke:#e0c36a" class="in"/><line x1="110" y1="65" x2="36" y2="104" style="stroke:#ff9db0"/>
+              <circle cx="42" cy="30" r="3.5" fill="#7fd6c2"/><circle cx="182" cy="28" r="3.5" fill="#f08a64"/><circle cx="186" cy="100" r="3.5" fill="#e0c36a"/><circle cx="36" cy="104" r="3.5" fill="#ff9db0"/>
+              <circle cx="110" cy="65" r="9" class="h"/><circle cx="110" cy="65" r="4.5" fill="#e0c36a" data-target="3"/>
+            </svg>
+            <span class="demo-call" data-call="3"><i>3</i>Cada nota, su mapa</span>
+            <span class="demo-mark" style="left:calc(50% + 14px);top:calc(56px + 18%)">3</span>
+            <h4>Enlaces entrantes <span>2</span></h4>
+            <div class="demo-link">2026-12-15</div><div class="demo-link">Ideas para el finde</div>
+          </aside>
+          <svg class="demo-leaders" aria-hidden="true"></svg>
+        </div>
+        <figcaption>
+          <ol class="callouts">
+            <li><b>Escribe <code>[[otra nota]]</code> y quedan unidas.</b> Con autocompletado, y cada nota sabe quién la enlaza.</li>
+            <li><b>Tu IA apunta aquí también.</b> Claude y otros agentes leen y escriben por MCP en las mismas notas.</li>
+            <li><b>Cada nota tiene su pequeño mapa.</b> La estrella dorada es la nota; alrededor, todo lo que toca.</li>
+            <li><b>Son archivos <code>.md</code> en carpetas.</b> Cada nota es un archivo Markdown normal, sin formatos propios.</li>
+          </ol>
+          <span class="demo-note-label">Notas de ejemplo; tu cerebro empieza vacío.</span>
+        </figcaption>
+      </figure>
+
+      <section id="galaxia" class="home-galaxy" aria-labelledby="galaxy-title">
+        <div class="galaxy-stage">
+          <canvas aria-label="Galaxia de ejemplo: notas como estrellas agrupadas por carpeta"></canvas>
+          <div class="graph-tooltip"></div>
+          <div class="galaxy-copy">
+            <h2 id="galaxy-title">Cada nota es una estrella.</h2>
+            <p>Las carpetas forman constelaciones y los enlaces las unen. Con el tiempo, tu cerebro se ve así. Este cielo es de ejemplo: <span class="for-pointer">arrástralo y pasa por encima de las estrellas.</span><span class="for-touch">muévelo con el dedo y fíjate en cómo se agrupan.</span></p>
+          </div>
+          <div class="galaxy-tools">
+            <button type="button" data-zoom="in" aria-label="Acercar"><svg><use href="#i-plus"></use></svg></button>
+            <button type="button" data-zoom="out" aria-label="Alejar"><svg><use href="#i-minus"></use></svg></button>
+            <button type="button" data-zoom="fit" aria-label="Encajar"><svg><use href="#i-graph"></use></svg></button>
+          </div>
+          <ul class="galaxy-legend constellations" aria-label="Constelaciones del ejemplo"></ul>
+        </div>
+      </section>
+
+      <section id="agentes" class="home-agents" aria-labelledby="agents-title">
+        <div class="agents-copy">
+          <h2 id="agents-title">Conéctalo a tu IA en un minuto.</h2>
+          <p>serlink trae su propio servidor MCP. Tu agente busca, lee y apunta en tu cerebro con las mismas reglas que tú, y solo en el tuyo.</p>
+          <ul class="tool-list" aria-label="Algunas herramientas MCP">
+            <li><code>search_notes</code></li><li><code>read_note</code></li><li><code>append_note</code></li><li><code>create_note</code></li><li><code>get_backlinks</code></li><li><code>daily_note</code></li>
+          </ul>
+        </div>
+        <ol class="agents-steps">
+          <li><b>Crea tu cuenta con Discord.</b><span>Tu cerebro aparece vacío y listo, separado del de todos los demás.</span></li>
+          <li><b>Pulsa «Tokens» y crea uno.</b><span>Se ve una sola vez; el servidor solo guarda su huella.</span></li>
+          <li><b>Dáselo a tu agente.</b><span>En Claude Code, por ejemplo:</span>
+            <pre class="agents-code"><code>claude mcp add --transport http serlink \
+  <span data-origin>https://serlink.theindiebrand.es</span>/mcp \
+  --header "Authorization: Bearer slk_…"</code></pre>
+            <span>La guía completa para agentes está en <a data-origin-link href="/agent.txt">/agent.txt</a>.</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="home-close" aria-labelledby="close-title">
+        <h2 id="close-title">Empieza a apuntar hoy.</h2>
+        <p>Markdown normal, una galaxia que crece contigo y una IA que por fin se acuerda de lo que hablasteis.</p>
+        <a class="btn primary" data-login href="#"><svg><use href="#i-discord"></use></svg>Iniciar sesión</a>
+      </section>
+    </main>
+
+    <footer class="home-foot">
+      <span>serlink</span>
+      <span>Markdown · MCP · autohospedado</span>
+      <span>Cada cuenta, su cerebro. Sin anuncios ni rastreadores.</span>
+    </footer>
+  </div>
+
+  <div id="shell" class="shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-row">
+        <a class="brand" href="#/">
+          <span class="logo-chip small"><svg><use href="#i-logo"></use></svg></span>
+          <span class="brand-name">serlink</span>
+        </a>
+        <button id="btn-new" class="icon accent-ghost" title="Nueva nota (Ctrl+N)" aria-label="Nueva nota">
+          <svg><use href="#i-plus"></use></svg>
+        </button>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon"><use href="#i-search"></use></svg>
+        <input id="search" type="search" placeholder="Buscar en el cerebro…" autocomplete="off" spellcheck="false">
+        <kbd>⌘K</kbd>
+      </div>
+
+      <nav class="quicknav">
+        <button data-nav="recent"><svg><use href="#i-clock"></use></svg><span>Recientes</span></button>
+        <button data-nav="graph"><svg><use href="#i-graph"></use></svg><span>Grafo</span></button>
+        <button id="btn-daily"><svg><use href="#i-calendar"></use></svg><span>Diario de hoy</span></button>
+      </nav>
+
+      <div class="side-block grow">
+        <div class="side-head"><span>NOTAS</span><span id="notes-count" class="count"></span></div>
+        <div id="tree" class="tree"></div>
+      </div>
+
+      <div class="side-block tags-block">
+        <div class="side-head"><span>ETIQUETAS</span></div>
+        <div id="tags" class="tag-cloud"></div>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="user-chip" id="user-chip" title="">
+          <img id="user-avatar" class="user-avatar" alt="" hidden>
+          <span id="user-name" class="user-name">cuenta</span>
+        </div>
+        <div class="foot-actions">
+          <button id="btn-tokens" class="btn ghost tiny" title="Tokens de API">Tokens</button>
+          <button id="btn-logout" class="btn ghost tiny">Salir</button>
+        </div>
+      </div>
+    </aside>
+    <div id="sidebar-scrim" class="scrim hidden"></div>
+    <div id="inspector-scrim" class="scrim inspector-scrim hidden"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="btn-menu" class="icon mobile-only" aria-label="Menú"><svg><use href="#i-menu"></use></svg></button>
+        <nav id="crumbs" class="crumbs" aria-label="Ruta"></nav>
+        <div class="actions">
+          <button id="btn-preview" class="icon" title="Cambiar vista (Ctrl+E)" aria-label="Cambiar vista"><svg><use href="#i-columns"></use></svg></button>
+          <button id="btn-links" class="icon inspector-toggle" title="Enlaces y detalles" aria-label="Enlaces"><svg><use href="#i-backlinks"></use></svg></button>
+          <button id="btn-rename" class="icon" title="Renombrar" aria-label="Renombrar"><svg><use href="#i-edit"></use></svg></button>
+          <button id="btn-delete" class="icon danger" title="Borrar" aria-label="Borrar"><svg><use href="#i-trash"></use></svg></button>
+        </div>
+      </header>
+
+      <div id="view" class="view">
+        <section id="editor-wrap" class="editor-wrap hidden">
+          <div class="toolbar">
+            <div class="tools">
+              <button class="icon" data-md="heading" title="Título"><svg><use href="#i-heading"></use></svg></button>
+              <button class="icon" data-md="bold" title="Negrita"><svg><use href="#i-bold"></use></svg></button>
+              <button class="icon" data-md="italic" title="Cursiva"><svg><use href="#i-italic"></use></svg></button>
+              <button class="icon" data-md="code" title="Código"><svg><use href="#i-code"></use></svg></button>
+              <span class="tool-sep"></span>
+              <button class="icon" data-md="link" title="Enlace web"><svg><use href="#i-link"></use></svg></button>
+              <button class="icon" data-md="wiki" title="Enlace interno"><svg><use href="#i-wiki"></use></svg></button>
+              <span class="tool-sep"></span>
+              <button class="icon" data-md="list" title="Lista"><svg><use href="#i-list"></use></svg></button>
+              <button class="icon" data-md="task" title="Tarea"><svg><use href="#i-task"></use></svg></button>
+              <button class="icon" data-md="quote" title="Cita"><svg><use href="#i-quote"></use></svg></button>
+            </div>
+            <div class="spacer"></div>
+            <div class="view-switch" role="group" aria-label="Modo de vista">
+              <button data-view="edit" title="Editar"><svg><use href="#i-edit"></use></svg></button>
+              <button data-view="split" title="Dividir"><svg><use href="#i-columns"></use></svg></button>
+              <button data-view="preview" title="Vista previa"><svg><use href="#i-eye"></use></svg></button>
+            </div>
+          </div>
+          <div id="editor-split" class="editor-split view-split">
+            <textarea id="editor" spellcheck="true" placeholder="Escribe en Markdown…  usa [[corchetes]] para enlazar notas"></textarea>
+            <article id="preview" class="preview"></article>
+          </div>
+        </section>
+        <section id="custom" class="custom hidden"></section>
+      </div>
+
+      <footer class="statusbar">
+        <span id="status-path" class="status-path"></span>
+        <span id="status-info" class="status-info"></span>
+        <span id="status-save" class="status-save"></span>
+      </footer>
+    </main>
+
+    <aside id="inspector" class="inspector">
+      <div class="inspector-head">
+        <span>Detalles</span>
+        <button id="btn-inspector-close" class="icon tiny" aria-label="Cerrar"><svg><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="inspector-scroll">
+        <section class="insp-section chart-section">
+          <div id="note-chart" class="note-chart"></div>
+        </section>
+        <section class="insp-section">
+          <h3>Enlaces entrantes <span id="backlinks-count" class="count"></span></h3>
+          <div id="backlinks" class="link-list"></div>
+        </section>
+        <section class="insp-section">
+          <h3>Enlaces salientes <span id="outlinks-count" class="count"></span></h3>
+          <div id="outlinks" class="link-list"></div>
+        </section>
+        <section class="insp-section">
+          <h3>Etiquetas</h3>
+          <div id="note-tags" class="tag-cloud small"></div>
+        </section>
+        <section class="insp-section">
+          <h3>Información</h3>
+          <dl id="note-meta" class="meta-list"></dl>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <div id="search-results" class="search-results hidden"></div>
+
+  <div id="wiki-suggest" class="suggest hidden" role="listbox" aria-label="Sugerencias de enlaces"></div>
+
+  <div id="palette" class="palette hidden">
+    <div class="palette-card" role="dialog" aria-label="Buscador de notas y comandos">
+      <div class="palette-input">
+        <svg><use href="#i-search"></use></svg>
+        <input id="palette-input" type="text" placeholder="Buscar nota o comando…" autocomplete="off" spellcheck="false">
+        <kbd>Esc</kbd>
+      </div>
+      <div id="palette-list" class="palette-list" role="listbox"></div>
+      <div class="palette-foot"><span>↑ ↓ navegar</span><span>↵ abrir</span><span>Ctrl+K</span></div>
+    </div>
+  </div>
+
+  <div id="tokens-modal" class="modal-wrap hidden" role="dialog" aria-modal="true" aria-label="Tokens de API">
+    <div class="tokens-card">
+      <header class="tokens-head">
+        <div>
+          <h2>Tokens de API</h2>
+          <p>Para conectar una IA o un script a tu cerebro. Solo se muestran una vez.</p>
+        </div>
+        <button id="btn-tokens-close" class="icon" aria-label="Cerrar"><svg><use href="#i-x"></use></svg></button>
+      </header>
+      <form id="token-form" class="token-form">
+        <input id="token-name" type="text" maxlength="60" placeholder="Nombre (Claude, script…)" autocomplete="off">
+        <button class="btn primary" type="submit">Generar</button>
+      </form>
+      <p id="token-note" class="token-note">Solo puede haber un token activo. Para generar otro, borra el actual.</p>
+      <div id="token-reveal" class="token-reveal hidden">
+        <p><strong>Cópialo ahora.</strong> No podrás volver a verlo; si lo pierdes, bórralo y genera otro.</p>
+        <div class="token-box">
+          <code id="token-value"></code>
+          <button id="token-copy" class="btn" type="button">Copiar</button>
+        </div>
+      </div>
+      <div id="token-list" class="token-list"></div>
+      <p class="tokens-foot">Se usa como <code>Authorization: Bearer &lt;token&gt;</code> en la API y en tu configuración MCP. <a href="/agent.txt" target="_blank" rel="noopener">Guía para agentes</a></p>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

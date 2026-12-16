@@ -1,0 +1,11 @@
+target/
+data/
+vault/
+.git/
+.gitignore
+.env
+*.log
+.DS_Store
+docker-compose.yml
+README.md
+deploy/

@@ -1,0 +1,7 @@
+/target
+/data
+/vault
+.env
+*.log
+.DS_Store
+.playwright-mcp/

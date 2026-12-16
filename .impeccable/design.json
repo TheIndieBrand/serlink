@@ -1,0 +1,796 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T07:45:26+00:00",
+  "title": "Design System: serlink",
+  "extensions": {
+    "colorMeta": {
+      "chart-blue": {
+        "role": "neutral",
+        "displayName": "Chart Blue",
+        "canonical": "#0e1a2b",
+        "tonalRamp": [
+          "oklch(15% 0.034 257)",
+          "oklch(26% 0.035 257)",
+          "oklch(38% 0.029 257)",
+          "oklch(49% 0.023 257)",
+          "oklch(61% 0.017 257)",
+          "oklch(72% 0.011 257)",
+          "oklch(84% 0.009 257)",
+          "oklch(95% 0.009 257)"
+        ]
+      },
+      "chart-blue-deep": {
+        "role": "neutral",
+        "displayName": "Deep Chart Blue",
+        "canonical": "#0b1624",
+        "tonalRamp": [
+          "oklch(15% 0.030 255)",
+          "oklch(26% 0.030 255)",
+          "oklch(38% 0.024 255)",
+          "oklch(49% 0.019 255)",
+          "oklch(61% 0.014 255)",
+          "oklch(72% 0.009 255)",
+          "oklch(84% 0.008 255)",
+          "oklch(95% 0.008 255)"
+        ]
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Plate",
+        "canonical": "#13223a",
+        "tonalRamp": [
+          "oklch(15% 0.043 259)",
+          "oklch(26% 0.049 259)",
+          "oklch(38% 0.041 259)",
+          "oklch(49% 0.033 259)",
+          "oklch(61% 0.025 259)",
+          "oklch(72% 0.017 259)",
+          "oklch(84% 0.013 259)",
+          "oklch(95% 0.013 259)"
+        ]
+      },
+      "plate-soft": {
+        "role": "neutral",
+        "displayName": "Soft Plate",
+        "canonical": "#182a44",
+        "tonalRamp": [
+          "oklch(15% 0.044 258)",
+          "oklch(26% 0.052 258)",
+          "oklch(38% 0.047 258)",
+          "oklch(49% 0.038 258)",
+          "oklch(61% 0.029 258)",
+          "oklch(72% 0.021 258)",
+          "oklch(84% 0.013 258)",
+          "oklch(95% 0.013 258)"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#0a1422",
+        "tonalRamp": [
+          "oklch(15% 0.031 257)",
+          "oklch(26% 0.029 257)",
+          "oklch(38% 0.024 257)",
+          "oklch(49% 0.019 257)",
+          "oklch(61% 0.013 257)",
+          "oklch(72% 0.008 257)",
+          "oklch(84% 0.008 257)",
+          "oklch(95% 0.008 257)"
+        ]
+      },
+      "hover-wash": {
+        "role": "neutral",
+        "displayName": "Hover Wash",
+        "canonical": "rgba(216, 225, 234, 0.055)",
+        "tonalRamp": [
+          "oklch(15% 0.004 248)",
+          "oklch(26% 0.004 248)",
+          "oklch(38% 0.004 248)",
+          "oklch(49% 0.007 248)",
+          "oklch(61% 0.009 248)",
+          "oklch(72% 0.012 248)",
+          "oklch(84% 0.014 248)",
+          "oklch(95% 0.015 248)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "rgba(143, 170, 204, 0.15)",
+        "tonalRamp": [
+          "oklch(15% 0.014 254)",
+          "oklch(26% 0.020 254)",
+          "oklch(38% 0.029 254)",
+          "oklch(49% 0.039 254)",
+          "oklch(61% 0.048 254)",
+          "oklch(72% 0.057 254)",
+          "oklch(84% 0.049 254)",
+          "oklch(95% 0.040 254)"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "rgba(143, 170, 204, 0.28)",
+        "tonalRamp": [
+          "oklch(15% 0.014 254)",
+          "oklch(26% 0.020 254)",
+          "oklch(38% 0.029 254)",
+          "oklch(49% 0.039 254)",
+          "oklch(61% 0.048 254)",
+          "oklch(72% 0.057 254)",
+          "oklch(84% 0.049 254)",
+          "oklch(95% 0.040 254)"
+        ]
+      },
+      "coordinate-grid": {
+        "role": "neutral",
+        "displayName": "Coordinate Grid",
+        "canonical": "rgba(143, 170, 204, 0.085)",
+        "tonalRamp": [
+          "oklch(15% 0.014 254)",
+          "oklch(26% 0.020 254)",
+          "oklch(38% 0.029 254)",
+          "oklch(49% 0.039 254)",
+          "oklch(61% 0.048 254)",
+          "oklch(72% 0.057 254)",
+          "oklch(84% 0.049 254)",
+          "oklch(95% 0.040 254)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#d8e1ea",
+        "tonalRamp": [
+          "oklch(15% 0.004 248)",
+          "oklch(26% 0.004 248)",
+          "oklch(38% 0.004 248)",
+          "oklch(49% 0.007 248)",
+          "oklch(61% 0.009 248)",
+          "oklch(72% 0.012 248)",
+          "oklch(84% 0.014 248)",
+          "oklch(95% 0.015 248)"
+        ]
+      },
+      "ink-bright": {
+        "role": "neutral",
+        "displayName": "Bright Ink",
+        "canonical": "#f3f6f9",
+        "tonalRamp": [
+          "oklch(15% 0.001 248)",
+          "oklch(26% 0.001 248)",
+          "oklch(38% 0.001 248)",
+          "oklch(49% 0.002 248)",
+          "oklch(61% 0.003 248)",
+          "oklch(72% 0.003 248)",
+          "oklch(84% 0.004 248)",
+          "oklch(95% 0.005 248)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#a6b5c7",
+        "tonalRamp": [
+          "oklch(15% 0.008 253)",
+          "oklch(26% 0.009 253)",
+          "oklch(38% 0.014 253)",
+          "oklch(49% 0.019 253)",
+          "oklch(61% 0.024 253)",
+          "oklch(72% 0.029 253)",
+          "oklch(84% 0.028 253)",
+          "oklch(95% 0.023 253)"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#8092a8",
+        "tonalRamp": [
+          "oklch(15% 0.011 254)",
+          "oklch(26% 0.018 254)",
+          "oklch(38% 0.024 254)",
+          "oklch(49% 0.030 254)",
+          "oklch(61% 0.036 254)",
+          "oklch(72% 0.035 254)",
+          "oklch(84% 0.029 254)",
+          "oklch(95% 0.023 254)"
+        ]
+      },
+      "reading-ink": {
+        "role": "neutral",
+        "displayName": "Reading Ink",
+        "canonical": "#c9d4e0",
+        "tonalRamp": [
+          "oklch(15% 0.005 250)",
+          "oklch(26% 0.005 250)",
+          "oklch(38% 0.007 250)",
+          "oklch(49% 0.010 250)",
+          "oklch(61% 0.013 250)",
+          "oklch(72% 0.016 250)",
+          "oklch(84% 0.020 250)",
+          "oklch(95% 0.018 250)"
+        ]
+      },
+      "star-gold": {
+        "role": "primary",
+        "displayName": "Star Gold",
+        "canonical": "#e0c36a",
+        "tonalRamp": [
+          "oklch(15% 0.028 92)",
+          "oklch(26% 0.028 92)",
+          "oklch(38% 0.043 92)",
+          "oklch(49% 0.061 92)",
+          "oklch(61% 0.079 92)",
+          "oklch(72% 0.098 92)",
+          "oklch(84% 0.112 92)",
+          "oklch(95% 0.094 92)"
+        ]
+      },
+      "star-gold-bright": {
+        "role": "primary",
+        "displayName": "Bright Star Gold",
+        "canonical": "#f0d78a",
+        "tonalRamp": [
+          "oklch(15% 0.025 92)",
+          "oklch(26% 0.025 92)",
+          "oklch(38% 0.029 92)",
+          "oklch(49% 0.046 92)",
+          "oklch(61% 0.062 92)",
+          "oklch(72% 0.078 92)",
+          "oklch(84% 0.094 92)",
+          "oklch(95% 0.091 92)"
+        ]
+      },
+      "gold-ink": {
+        "role": "primary",
+        "displayName": "Gold Ink",
+        "canonical": "#1b1505",
+        "tonalRamp": [
+          "oklch(15% 0.028 90)",
+          "oklch(26% 0.028 90)",
+          "oklch(38% 0.023 90)",
+          "oklch(49% 0.018 90)",
+          "oklch(61% 0.013 90)",
+          "oklch(72% 0.008 90)",
+          "oklch(84% 0.008 90)",
+          "oklch(95% 0.008 90)"
+        ]
+      },
+      "gold-wash": {
+        "role": "primary",
+        "displayName": "Gold Wash",
+        "canonical": "rgba(224, 195, 106, 0.12)",
+        "tonalRamp": [
+          "oklch(15% 0.028 92)",
+          "oklch(26% 0.028 92)",
+          "oklch(38% 0.043 92)",
+          "oklch(49% 0.061 92)",
+          "oklch(61% 0.079 92)",
+          "oklch(72% 0.098 92)",
+          "oklch(84% 0.112 92)",
+          "oklch(95% 0.094 92)"
+        ]
+      },
+      "gold-rule": {
+        "role": "primary",
+        "displayName": "Gold Rule",
+        "canonical": "rgba(224, 195, 106, 0.45)",
+        "tonalRamp": [
+          "oklch(15% 0.028 92)",
+          "oklch(26% 0.028 92)",
+          "oklch(38% 0.043 92)",
+          "oklch(49% 0.061 92)",
+          "oklch(61% 0.079 92)",
+          "oklch(72% 0.098 92)",
+          "oklch(84% 0.112 92)",
+          "oklch(95% 0.094 92)"
+        ]
+      },
+      "signal-teal": {
+        "role": "tertiary",
+        "displayName": "Signal Teal",
+        "canonical": "#7fd6c2",
+        "tonalRamp": [
+          "oklch(15% 0.022 178)",
+          "oklch(26% 0.022 178)",
+          "oklch(38% 0.035 178)",
+          "oklch(49% 0.049 178)",
+          "oklch(61% 0.063 178)",
+          "oklch(72% 0.078 178)",
+          "oklch(84% 0.087 178)",
+          "oklch(95% 0.073 178)"
+        ]
+      },
+      "signal-amber": {
+        "role": "tertiary",
+        "displayName": "Signal Amber",
+        "canonical": "#f0a35e",
+        "tonalRamp": [
+          "oklch(15% 0.031 61)",
+          "oklch(26% 0.035 61)",
+          "oklch(38% 0.055 61)",
+          "oklch(49% 0.075 61)",
+          "oklch(61% 0.095 61)",
+          "oklch(72% 0.115 61)",
+          "oklch(84% 0.115 61)",
+          "oklch(95% 0.095 61)"
+        ]
+      },
+      "signal-coral": {
+        "role": "tertiary",
+        "displayName": "Signal Coral",
+        "canonical": "#f08a7a",
+        "tonalRamp": [
+          "oklch(15% 0.032 30)",
+          "oklch(26% 0.043 30)",
+          "oklch(38% 0.063 30)",
+          "oklch(49% 0.084 30)",
+          "oklch(61% 0.104 30)",
+          "oklch(72% 0.124 30)",
+          "oklch(84% 0.110 30)",
+          "oklch(95% 0.090 30)"
+        ]
+      },
+      "coral-wash": {
+        "role": "tertiary",
+        "displayName": "Coral Wash",
+        "canonical": "rgba(240, 138, 122, 0.12)",
+        "tonalRamp": [
+          "oklch(15% 0.032 30)",
+          "oklch(26% 0.043 30)",
+          "oklch(38% 0.063 30)",
+          "oklch(49% 0.084 30)",
+          "oklch(61% 0.104 30)",
+          "oklch(72% 0.124 30)",
+          "oklch(84% 0.110 30)",
+          "oklch(95% 0.090 30)"
+        ]
+      },
+      "hue-gold": {
+        "role": "secondary",
+        "displayName": "Constellation Gold (G)",
+        "canonical": "#e0c36a",
+        "tonalRamp": [
+          "oklch(15% 0.028 92)",
+          "oklch(26% 0.028 92)",
+          "oklch(38% 0.043 92)",
+          "oklch(49% 0.061 92)",
+          "oklch(61% 0.079 92)",
+          "oklch(72% 0.098 92)",
+          "oklch(84% 0.112 92)",
+          "oklch(95% 0.094 92)"
+        ]
+      },
+      "hue-blue-white": {
+        "role": "secondary",
+        "displayName": "Constellation Blue-White (B)",
+        "canonical": "#8fb8ff",
+        "tonalRamp": [
+          "oklch(15% 0.028 261)",
+          "oklch(26% 0.031 261)",
+          "oklch(38% 0.049 261)",
+          "oklch(49% 0.067 261)",
+          "oklch(61% 0.084 261)",
+          "oklch(72% 0.102 261)",
+          "oklch(84% 0.103 261)",
+          "oklch(95% 0.085 261)"
+        ]
+      },
+      "hue-orange": {
+        "role": "secondary",
+        "displayName": "Constellation Orange (K)",
+        "canonical": "#f08a64",
+        "tonalRamp": [
+          "oklch(15% 0.034 41)",
+          "oklch(26% 0.046 41)",
+          "oklch(38% 0.068 41)",
+          "oklch(49% 0.089 41)",
+          "oklch(61% 0.111 41)",
+          "oklch(72% 0.133 41)",
+          "oklch(84% 0.116 41)",
+          "oklch(95% 0.095 41)"
+        ]
+      },
+      "hue-violet": {
+        "role": "secondary",
+        "displayName": "Constellation Violet",
+        "canonical": "#b9a3ff",
+        "tonalRamp": [
+          "oklch(15% 0.033 294)",
+          "oklch(26% 0.038 294)",
+          "oklch(38% 0.059 294)",
+          "oklch(49% 0.080 294)",
+          "oklch(61% 0.101 294)",
+          "oklch(72% 0.122 294)",
+          "oklch(84% 0.119 294)",
+          "oklch(95% 0.098 294)"
+        ]
+      },
+      "hue-teal": {
+        "role": "secondary",
+        "displayName": "Constellation Teal",
+        "canonical": "#7fd6c2",
+        "tonalRamp": [
+          "oklch(15% 0.022 178)",
+          "oklch(26% 0.022 178)",
+          "oklch(38% 0.035 178)",
+          "oklch(49% 0.049 178)",
+          "oklch(61% 0.063 178)",
+          "oklch(72% 0.078 178)",
+          "oklch(84% 0.087 178)",
+          "oklch(95% 0.073 178)"
+        ]
+      },
+      "hue-rose": {
+        "role": "secondary",
+        "displayName": "Constellation Rose",
+        "canonical": "#ff9db0",
+        "tonalRamp": [
+          "oklch(15% 0.030 8)",
+          "oklch(26% 0.030 8)",
+          "oklch(38% 0.048 8)",
+          "oklch(49% 0.067 8)",
+          "oklch(61% 0.086 8)",
+          "oklch(72% 0.105 8)",
+          "oklch(84% 0.113 8)",
+          "oklch(95% 0.094 8)"
+        ]
+      },
+      "hue-white": {
+        "role": "secondary",
+        "displayName": "Constellation White (A)",
+        "canonical": "#d8e1ea",
+        "tonalRamp": [
+          "oklch(15% 0.004 248)",
+          "oklch(26% 0.004 248)",
+          "oklch(38% 0.004 248)",
+          "oklch(49% 0.007 248)",
+          "oklch(61% 0.009 248)",
+          "oklch(72% 0.012 248)",
+          "oklch(84% 0.014 248)",
+          "oklch(95% 0.015 248)"
+        ]
+      },
+      "hue-lime": {
+        "role": "secondary",
+        "displayName": "Constellation Lime",
+        "canonical": "#c7d96b",
+        "tonalRamp": [
+          "oklch(15% 0.034 117)",
+          "oklch(26% 0.034 117)",
+          "oklch(38% 0.047 117)",
+          "oklch(49% 0.069 117)",
+          "oklch(61% 0.091 117)",
+          "oklch(72% 0.113 117)",
+          "oklch(84% 0.134 117)",
+          "oklch(95% 0.118 117)"
+        ]
+      },
+      "hue-root": {
+        "role": "secondary",
+        "displayName": "Root Star",
+        "canonical": "#f4e4b0",
+        "tonalRamp": [
+          "oklch(15% 0.017 93)",
+          "oklch(26% 0.017 93)",
+          "oklch(38% 0.017 93)",
+          "oklch(49% 0.028 93)",
+          "oklch(61% 0.039 93)",
+          "oklch(72% 0.050 93)",
+          "oklch(84% 0.061 93)",
+          "oklch(95% 0.066 93)"
+        ]
+      },
+      "void": {
+        "role": "neutral",
+        "displayName": "Void",
+        "canonical": "#060b15",
+        "tonalRamp": [
+          "oklch(15% 0.024 262)",
+          "oklch(26% 0.020 262)",
+          "oklch(38% 0.016 262)",
+          "oklch(49% 0.012 262)",
+          "oklch(61% 0.008 262)",
+          "oklch(72% 0.006 262)",
+          "oklch(84% 0.006 262)",
+          "oklch(95% 0.006 262)"
+        ]
+      },
+      "void-mid": {
+        "role": "neutral",
+        "displayName": "Void Mid",
+        "canonical": "#0b1525",
+        "tonalRamp": [
+          "oklch(15% 0.033 259)",
+          "oklch(26% 0.032 259)",
+          "oklch(38% 0.027 259)",
+          "oklch(49% 0.021 259)",
+          "oklch(61% 0.015 259)",
+          "oklch(72% 0.009 259)",
+          "oklch(84% 0.009 259)",
+          "oklch(95% 0.009 259)"
+        ]
+      },
+      "void-rim": {
+        "role": "neutral",
+        "displayName": "Void Rim",
+        "canonical": "#14233b",
+        "tonalRamp": [
+          "oklch(15% 0.043 259)",
+          "oklch(26% 0.049 259)",
+          "oklch(38% 0.041 259)",
+          "oklch(49% 0.033 259)",
+          "oklch(61% 0.025 259)",
+          "oklch(72% 0.017 259)",
+          "oklch(84% 0.013 259)",
+          "oklch(95% 0.013 259)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Bodoni Moda 600 for note H1 and list-view titles; 34px under 900px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Bodoni Moda 600 for note H2 with a rule beneath; Bodoni also sets login (30px), modal (24px) and brand (21px) titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sans 650 for H3 (18px) and H4 (15px, muted) inside notes."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rendered note prose in reading ink, 72ch measure in preview-only mode."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Tree rows, nav, inspector lists, inputs; buttons use 13px at 560."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase tracked heads for sidebar blocks, inspector panel and palette groups; never above a title."
+      },
+      "editor": {
+        "displayName": "Editor",
+        "purpose": "Markdown source; 84ch measure in edit-only mode; gold caret."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 18px 50px rgba(2, 6, 14, 0.55)",
+        "purpose": "Login card, modals, command palette, search results, suggest list."
+      },
+      {
+        "name": "float-sm",
+        "value": "0 6px 18px rgba(2, 6, 14, 0.45)",
+        "purpose": "Toasts, graph glass panels, graph tooltip."
+      },
+      {
+        "name": "drawer-left",
+        "value": "20px 0 60px rgba(2, 6, 14, 0.5)",
+        "purpose": "Sidebar as a drawer under 900px."
+      },
+      {
+        "name": "drawer-right",
+        "value": "-20px 0 50px rgba(2, 6, 14, 0.5)",
+        "purpose": "Inspector as a drawer under 1180px."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px rgba(224, 195, 106, 0.12)",
+        "purpose": "Input focus ring alongside a gold border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Shared ease-out for buttons, cards, chevrons, drawers and pops."
+      },
+      {
+        "name": "duration-fast",
+        "value": "100-120ms",
+        "purpose": "Row, tag and nav hover."
+      },
+      {
+        "name": "duration-base",
+        "value": "150ms",
+        "purpose": "Buttons, icons, inputs, chevron rotation, card hover."
+      },
+      {
+        "name": "duration-drawer",
+        "value": "200-220ms",
+        "purpose": "Inspector and sidebar drawers, toasts."
+      },
+      {
+        "name": "pop",
+        "value": "160-180ms: opacity 0 + translateY(-6px) scale(0.99) to rest",
+        "purpose": "Palette, modals and tokens card entering."
+      },
+      {
+        "name": "fade",
+        "value": "140ms ease-out",
+        "purpose": "Modal backdrops."
+      },
+      {
+        "name": "toast-in",
+        "value": "200ms: opacity 0 + translateY(7px) to rest",
+        "purpose": "Toasts entering."
+      },
+      {
+        "name": "breathe",
+        "value": "2.4s ease-in-out infinite, opacity .55-1, scale .97-1.03",
+        "purpose": "Loading mark only."
+      },
+      {
+        "name": "galaxy-spin",
+        "value": "0.000012 rad/ms",
+        "purpose": "Slow rotation of the graph's dust and constellations; halted under prefers-reduced-motion."
+      },
+      {
+        "name": "star-twinkle",
+        "value": "alpha 0.88-1.0, sin(t * 1.7 + phase)",
+        "purpose": "Graph star shimmer; halted under prefers-reduced-motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.001ms",
+        "purpose": "Global prefers-reduced-motion override."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "inspector-drawer",
+        "value": "1180px"
+      },
+      {
+        "name": "sidebar-drawer",
+        "value": "900px"
+      },
+      {
+        "name": "compact",
+        "value": "620px"
+      },
+      {
+        "name": "short-graph",
+        "value": "max-height 700px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default ruled button on soft plate for secondary actions.",
+      "html": "<button class=\"ds-btn\">Cancelar</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 14px; border-radius:4px; border:1px solid rgba(143,170,204,0.28); background:#182a44; color:#d8e1ea; font:560 13px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; cursor:pointer; transition:background .15s cubic-bezier(0.22, 1, 0.36, 1), border-color .15s cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn:hover { background:#1f3453; border-color:rgba(143,170,204,0.4); } .ds-btn:active { transform:translateY(1px); } .ds-btn:focus-visible { outline:2px solid #e0c36a; outline-offset:1px; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Star-gold primary action; one per view.",
+      "html": "<button class=\"ds-btn-primary\">Crear nota</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; height:34px; padding:0 14px; border-radius:4px; border:1px solid #e0c36a; background:#e0c36a; color:#1b1505; font:560 13px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; cursor:pointer; transition:background .15s cubic-bezier(0.22, 1, 0.36, 1), border-color .15s cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background:#f0d78a; border-color:#f0d78a; } .ds-btn-primary:active { transform:translateY(1px); } .ds-btn-primary:focus-visible { outline:2px solid #e0c36a; outline-offset:2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet text action for footers and dialogs.",
+      "html": "<button class=\"ds-btn-ghost\">Tokens</button>",
+      "css": ".ds-btn-ghost { height:34px; padding:0 14px; border-radius:4px; border:1px solid transparent; background:transparent; color:#a6b5c7; font:560 13px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; cursor:pointer; transition:background .15s, color .15s; } .ds-btn-ghost:hover { background:rgba(216,225,234,0.055); color:#d8e1ea; } .ds-btn-ghost:focus-visible { outline:2px solid #e0c36a; outline-offset:1px; }"
+    },
+    {
+      "name": "Accent Icon Button",
+      "kind": "button",
+      "refersTo": "icon-button-active",
+      "description": "Gold-ruled icon button for the new-note action beside the brand.",
+      "html": "<button class=\"ds-icon-accent\" aria-label=\"Nueva nota\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button>",
+      "css": ".ds-icon-accent { display:inline-grid; place-items:center; width:32px; height:32px; border-radius:4px; border:1px solid rgba(224,195,106,0.45); background:rgba(224,195,106,0.12); color:#e0c36a; cursor:pointer; transition:background .15s, color .15s; } .ds-icon-accent:hover { background:rgba(224,195,106,0.22); color:#f0d78a; } .ds-icon-accent:focus-visible { outline:2px solid #e0c36a; outline-offset:1px; }"
+    },
+    {
+      "name": "Search Box",
+      "kind": "input",
+      "refersTo": "search-box",
+      "description": "Sidebar search in a well, gold ring on focus.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><circle cx=\"10.8\" cy=\"10.8\" r=\"6.3\"/><path d=\"m15.4 15.4 4.1 4.1\"/></svg><input type=\"search\" placeholder=\"Buscar en el cerebro…\"><kbd>⌘K</kbd></label>",
+      "css": ".ds-search { display:flex; align-items:center; gap:8px; width:256px; height:36px; padding:0 10px; border:1px solid rgba(143,170,204,0.15); border-radius:4px; background:#0a1422; color:#8092a8; transition:border-color .15s, box-shadow .15s; } .ds-search:focus-within { border-color:rgba(224,195,106,0.45); box-shadow:0 0 0 3px rgba(224,195,106,0.12); } .ds-search input { flex:1; min-width:0; border:none; outline:none; background:transparent; color:#d8e1ea; font:13px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-search input::placeholder { color:#8092a8; } .ds-search kbd { font:10px ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace; color:#8092a8; border:1px solid rgba(143,170,204,0.15); border-bottom-color:rgba(143,170,204,0.28); border-radius:3px; padding:1px 5px; }"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Ruled tag with a mono count; turns gold on hover.",
+      "html": "<a class=\"ds-tag\" href=\"#\">#proyectos <span>7</span></a>",
+      "css": ".ds-tag { display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 8px; border:1px solid rgba(143,170,204,0.15); border-radius:3px; color:#a6b5c7; font:12px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; text-decoration:none; transition:background .12s, color .12s, border-color .12s; } .ds-tag span { font:10.5px ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace; color:#8092a8; } .ds-tag:hover { color:#f0d78a; background:rgba(224,195,106,0.12); border-color:rgba(224,195,106,0.45); } .ds-tag:focus-visible { outline:2px solid #e0c36a; outline-offset:1px; }"
+    },
+    {
+      "name": "Tree Row",
+      "kind": "nav",
+      "refersTo": "tree-row",
+      "description": "Note rows with folder-hue star; active row in gold wash.",
+      "html": "<div class=\"ds-tree\"><button class=\"ds-row\"><i class=\"ds-tree-star\" style=\"--hue:#8fb8ff\"></i><span class=\"ds-label\">Juego de cartas</span><span class=\"ds-code\">IDE 002</span></button><button class=\"ds-row active\"><i class=\"ds-tree-star\" style=\"--hue:#8fb8ff\"></i><span class=\"ds-label\">Lector de PDFs</span><span class=\"ds-code\">IDE 003</span></button></div>",
+      "css": ".ds-tree { width:256px; padding:8px; background:#0b1624; } .ds-row { display:flex; align-items:center; gap:8px; width:100%; height:30px; padding:0 10px; border:none; border-radius:4px; background:transparent; color:#a6b5c7; font:13.5px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; text-align:left; cursor:pointer; transition:background .1s, color .1s; } .ds-row:hover { background:rgba(216,225,234,0.055); color:#f3f6f9; } .ds-row:focus-visible { outline:2px solid #e0c36a; outline-offset:1px; } .ds-tree-star { flex:none; width:8px; height:8px; border-radius:50%; opacity:.75; background: radial-gradient(circle closest-side, #fff 0 22%, var(--hue, #e0c36a) 40% 58%, transparent 100%); } .ds-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ds-code { font:10.5px ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace; letter-spacing:0.04em; color:#8092a8; } .ds-row.active { background:rgba(224,195,106,0.12); color:#f3f6f9; } .ds-row.active .ds-tree-star { opacity:1; } .ds-row.active .ds-code { color:#e0c36a; }"
+    },
+    {
+      "name": "Note Card",
+      "kind": "card",
+      "refersTo": "note-card",
+      "description": "Ruled entry in list views: star, title, path, snippet.",
+      "html": "<div class=\"ds-cards\"><button class=\"ds-card\"><div class=\"ds-card-title\"><i class=\"ds-card-star\" style=\"--hue:#f08a64\"></i><span>Comunidad IA</span><span class=\"ds-card-code\">PER 002</span></div><div class=\"ds-card-path\">Personas/Comunidad IA.md</div><div class=\"ds-card-snippet\">La comunidad de IA de The Indie Brand: quién está, qué comparte y cómo se conecta con los proyectos.</div></button></div>",
+      "css": ".ds-cards { width:560px; border-top:1px solid rgba(143,170,204,0.15); background:#0e1a2b; } .ds-card { display:block; width:100%; padding:14px 12px; border:none; border-bottom:1px solid rgba(143,170,204,0.15); border-radius:0; background:transparent; text-align:left; cursor:pointer; transition:background .15s cubic-bezier(0.22, 1, 0.36, 1); } .ds-card:hover { background:rgba(224,195,106,0.06); } .ds-card:hover .ds-card-title > span:first-of-type { color:#f0d78a; } .ds-card:focus-visible { outline:2px solid #e0c36a; outline-offset:1px; } .ds-card-title { display:flex; align-items:center; gap:10px; color:#f3f6f9; font:600 15px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-card-star { flex:none; width:10px; height:10px; border-radius:50%; background: radial-gradient(circle closest-side, #fff 0 22%, var(--hue, #e0c36a) 40% 58%, transparent 100%); } .ds-card-code { margin-left:auto; font:400 11px ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace; letter-spacing:0.05em; color:#8092a8; } .ds-card-path { margin:4px 0 0 16px; font:11.5px ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace; color:#8092a8; } .ds-card-snippet { margin:7px 0 0 16px; color:#a6b5c7; font:13.5px/1.55 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; }"
+    },
+    {
+      "name": "Graph Glass Panel",
+      "kind": "custom",
+      "refersTo": "overlay-card",
+      "description": "Blurred floating panel over the galaxy canvas (title, filter, legend).",
+      "html": "<div class=\"ds-sky\"><div class=\"ds-glass\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><circle cx=\"6.5\" cy=\"17\" r=\"2.3\"/><circle cx=\"17.5\" cy=\"6.8\" r=\"2.3\"/><circle cx=\"16.8\" cy=\"17.6\" r=\"1.8\"/><path d=\"m8.4 15.6 7.4-7M8.9 17.4l6.1.1\"/></svg><strong>Grafo</strong><span>32 notas</span></div></div>",
+      "css": ".ds-sky { padding:24px; background:radial-gradient(circle at 50% 50%, #14233b, #0b1525 55%, #060b15); } .ds-glass { display:inline-flex; align-items:center; gap:9px; height:36px; padding:0 13px; border:1px solid rgba(143,170,204,0.28); border-radius:4px; background:rgba(9,17,30,0.82); backdrop-filter:blur(6px); box-shadow:0 6px 18px rgba(2,6,14,0.45); color:#a6b5c7; font:13px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-glass svg { color:#e0c36a; } .ds-glass strong { color:#f3f6f9; font-weight:600; } .ds-glass span { font:11.5px ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Printed Star Atlas",
+    "overview": "serlink is a working instrument drawn as a celestial chart. The ground is chart blue with a quiet, static star field, text is printed in cool ink, and star gold marks where you are and what you can do. Every top-level folder is a constellation with its own star hue. The same hue follows a note through the tree, the list cards, the inspector's link chart and the graph, so place is legible by colour before it is read.\n\nThe chrome is dense and quiet, built for long night sessions: thin 1px rules instead of boxes, tonal steps instead of shadows at rest, small corners, system sans for everything you operate, mono for codes and the editor. A Bodoni Moda display voice is reserved for titles, the printed-atlas engraving on top of a practical tool. The one place the world opens up is the graph, a canvas galaxy that the user returns to \"the way one looks at the sky\": a parallax star field, spiral-arm dust around a warm core, a nebula per folder, haloed stars and constellation lines in folder hue.\n\nThe world explicitly rejects the incumbent it replaced: a neutral grey notes app with a violet accent.",
+    "keyCharacteristics": [
+      "Chart-blue ground with a 72px coordinate grid behind the main column and the login.",
+      "Star gold as the single interaction voice: selection, primary action, links, caret, focus.",
+      "One star hue per top-level folder, shared by every surface that shows a note.",
+      "Bodoni Moda only for titles; system sans for UI; mono for codes, paths, status and the editor.",
+      "Flat, ruled chrome; soft ambient shadow only on floating layers.",
+      "The graph is a slowly turning galaxy that stops turning under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The One Star Rule",
+        "body": "Star gold is the only interaction colour. Anything selected, current, linkable or primary is gold; constellation hues say where a note lives and signal colours report state; the one interactive exception is coral, which marks destructive actions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Constellation Rule",
+        "body": "A folder's hue comes from `hueFor()` in `web/atlas.js` and nowhere else. Any surface that shows a note's place shows it in that hue, so a folder reads as the same colour in the tree, the crumbs, the cards, the inspector and the sky.",
+        "section": "colors"
+      },
+      {
+        "name": "The Engraving Rule",
+        "body": "Bodoni Moda sets titles only: H1, H2, view, modal, login and brand. Everything operable, every H3 and below, and every UI numeral (counts, codes, metadata, status) is sans or mono. A dated note title such as a diary entry is still a title and stays in Bodoni.",
+        "section": "typography"
+      },
+      {
+        "name": "The Catalogue Rule",
+        "body": "Codes, paths, counts, keys and status are mono with tabular figures. If it is an identifier rather than a word, it is mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Chart Rule",
+        "body": "Anything that lives in the page is flat and ruled. Only what floats above the page casts a shadow, and the shadow is soft, dark blue and ambient.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every folder colour from `hueFor()` and show it wherever a note's place is shown (tree star, crumb chip, card star, inspector chart, graph).",
+      "**Do** keep star gold as the one interaction voice: selection, current item, primary action, links, caret and focus.",
+      "**Do** reserve Bodoni Moda for titles (H1, H2, view, modal, login, brand) and keep H3 and below in sans.",
+      "**Do** separate with 1px rules and tonal steps; give shadows only to layers that float.",
+      "**Do** keep UI transitions at 100-250ms on the shared ease-out curve (cubic-bezier(0.22, 1, 0.36, 1)) and let reduced motion stop the galaxy's spin and twinkle.",
+      "**Do** keep the 72px coordinate grid behind the main column and login, and the void gradient behind the graph."
+    ],
+    "donts": [
+      "**Don't** introduce a second interaction accent or a neutral grey ground; the violet-accent grey UI this world replaced is the anti-reference.",
+      "**Don't** add catalog codes (such as `SIS 003`) to notes anywhere, and don't place an uppercase tracked label above a note or view title; labels head lists and panels.",
+      "**Don't** set UI controls, counts, codes, metadata or status in Bodoni Moda.",
+      "**Don't** give in-page surfaces (cards, rows, inspector sections) a drop shadow or a radius above 4px.",
+      "**Don't** load fonts, icons or scripts from a third party; Bodoni Moda ships self-hosted from `web/fonts/` and icons live in the inline SVG sprite.",
+      "**Don't** capitalise the brand: the wordmark is always lowercase serlink, in Bodoni beside the gold logo chip.",
+      "**Don't** colour a folder by hand or by a second palette; unknown folders fall back to the hash in `web/atlas.js`."
+    ]
+  }
+}

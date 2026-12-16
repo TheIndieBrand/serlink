@@ -1,0 +1,39 @@
+[package]
+name = "serlink"
+version = "0.1.0"
+edition = "2024"
+description = "Un segundo cerebro Markdown, autohospedado, con API y MCP para agentes de IA"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "serlink"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive", "env"] }
+getrandom = "0.3"
+include_dir = "0.7"
+notify = "9"
+percent-encoding = "2"
+pulldown-cmark = "0.13"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.7", features = ["trace", "compression-gzip"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+walkdir = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

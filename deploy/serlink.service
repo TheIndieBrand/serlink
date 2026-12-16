@@ -1,0 +1,26 @@
+[Unit]
+Description=serlink - segundo cerebro Markdown multiusuario
+Documentation=https://github.com/TheIndieBrand/serlink
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=serlink
+Group=serlink
+WorkingDirectory=/var/lib/serlink
+EnvironmentFile=-/etc/serlink.env
+ExecStart=/usr/local/bin/serlink serve --data-dir /var/lib/serlink/data --bind 127.0.0.1:8787
+Restart=on-failure
+RestartSec=3
+
+# Aislamiento básico
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/serlink
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
