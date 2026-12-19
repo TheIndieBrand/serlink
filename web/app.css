@@ -426,9 +426,9 @@ kbd {
   border: 1px solid var(--accent-line);
   flex: none;
 }
-.logo-chip svg { width: 24px; height: 24px; }
+.logo-chip svg { width: 32px; height: 32px; }
 .logo-chip.small { width: 30px; height: 30px; }
-.logo-chip.small svg { width: 17px; height: 17px; }
+.logo-chip.small svg { width: 22px; height: 22px; }
 .field { display: block; margin-bottom: 14px; }
 .field span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
 .field input {

@@ -316,3 +316,7 @@ A full-bleed canvas on the void gradient. Constellations (one per top-level fold
 ## Public landing (updated 2026-12-19)
 
 The logged-out `/` is a Persuade surface inside this world (contract: `.impeccable/surfaces/web-home-js.md`). The first screen is the sample galaxy edge to edge, with the H1 (`clamp(42px, 6vw, 84px)`) floating over it: stars sit beside the title on wide screens and below it at 820px or less (`insetLeft` / `insetTop` in GraphView). Below it: the lead sentence in Bodoni, the app mock with sample notes, the three connection steps (tabs: link or MCP command), a one-line close and the footer. The only call to action is "Iniciar sesión" in the bar.
+
+## Logo (2026-12-19)
+
+A spiral galaxy that draws the S of SerLink: two arms, a four-point star at the core and a round star at each tip, always in a single colour (star gold on chart blue). Sources: `web/logo.svg` (bare), `web/icon.svg` (on ground) and the `#i-logo` symbol in `web/index.html`; change all three together, plus `apple-touch-icon.png` and `og.png`.
