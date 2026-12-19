@@ -6,14 +6,14 @@ const SAMPLE = {
   "": ["Inicio"],
   Diario: ["2026-12-10", "2026-12-12", "2026-12-13", "2026-12-15", "2026-12-16"],
   Ideas: ["Bot de música", "Juego de cartas", "Mapa de recuerdos", "Plantilla semanal", "Agentes que se hablan"],
-  Proyectos: ["DisChord", "Web personal", "Serlink", "Huerto en el balcón", "LoginServer"],
+  Proyectos: ["DisChord", "Web personal", "SerLink", "Huerto en el balcón", "LoginServer"],
   Personas: ["Lucía", "Marcos", "Ana", "Comunidad IA"],
   Referencias: ["Bots de audio", "Zettelkasten", "MCP", "Building a Second Brain"],
   Sistema: ["Protocolo IA", "Convenciones"],
 };
 
 const LINKS = [
-  ["Inicio", "Protocolo IA"], ["Inicio", "Convenciones"], ["Inicio", "Serlink"], ["Inicio", "2026-12-16"],
+  ["Inicio", "Protocolo IA"], ["Inicio", "Convenciones"], ["Inicio", "SerLink"], ["Inicio", "2026-12-16"],
   ["Protocolo IA", "Convenciones"], ["Protocolo IA", "MCP"],
   ["2026-12-10", "Juego de cartas"], ["2026-12-12", "Marcos"], ["2026-12-13", "Web personal"],
   ["2026-12-15", "Bot de música"], ["2026-12-15", "Lucía"], ["2026-12-16", "Huerto en el balcón"],
@@ -21,8 +21,8 @@ const LINKS = [
   ["Bot de música", "DisChord"], ["Bot de música", "Bots de audio"], ["Bot de música", "Lucía"],
   ["Juego de cartas", "Ana"], ["Juego de cartas", "Comunidad IA"], ["Mapa de recuerdos", "Ana"],
   ["Mapa de recuerdos", "Web personal"], ["Plantilla semanal", "Zettelkasten"], ["Plantilla semanal", "2026-12-16"],
-  ["Agentes que se hablan", "MCP"], ["Agentes que se hablan", "Comunidad IA"], ["Agentes que se hablan", "Serlink"],
-  ["Serlink", "MCP"], ["Serlink", "LoginServer"], ["Serlink", "Building a Second Brain"], ["Serlink", "Zettelkasten"],
+  ["Agentes que se hablan", "MCP"], ["Agentes que se hablan", "Comunidad IA"], ["Agentes que se hablan", "SerLink"],
+  ["SerLink", "MCP"], ["SerLink", "LoginServer"], ["SerLink", "Building a Second Brain"], ["SerLink", "Zettelkasten"],
   ["DisChord", "LoginServer"], ["DisChord", "Comunidad IA"], ["Web personal", "Marcos"],
   ["Zettelkasten", "Building a Second Brain"], ["Comunidad IA", "Marcos"], ["Comunidad IA", "Lucía"],
 ];

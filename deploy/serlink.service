@@ -1,5 +1,5 @@
 [Unit]
-Description=serlink - segundo cerebro Markdown multiusuario
+Description=SerLink - segundo cerebro Markdown multiusuario
 Documentation=https://github.com/TheIndieBrand/serlink
 After=network-online.target
 Wants=network-online.target

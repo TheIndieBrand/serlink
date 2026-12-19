@@ -1,4 +1,4 @@
-# serlink
+# SerLink
 
 Tu segundo cerebro en Markdown, autohospedado. Cada cuenta de **The Indie Brand** tiene su propio cerebro: notas `.md` normales en disco, una interfaz web, una API HTTP y un servidor MCP para agentes de IA.
 
@@ -81,7 +81,7 @@ El mock solo tiene que responder `GET /me` con `{ "id": "...", "name": "...", "a
 
 ## El vault
 
-Todo es Markdown. Puedes abrir la carpeta con Obsidian, Vim, VS Code o `git`, y serlink lo respetará.
+Todo es Markdown. Puedes abrir la carpeta con Obsidian, Vim, VS Code o `git`, y SerLink lo respetará.
 
 ### Frontmatter
 
@@ -295,12 +295,12 @@ Todas las variables se pueden pasar por entorno o como flags (`--data-dir`, `--b
 | `SERLINK_LOGIN_URL` | `https://login.theindiebrand.es` | Servidor que valida la cookie `session` |
 | `SERLINK_PUBLIC_URL` | — | URL pública fija para `/agent.txt`; si falta se deduce de la petición |
 | `SERLINK_DAILY_DIR` | `Diario` | Carpeta de notas diarias dentro de cada cerebro |
-| `SERLINK_NAME` | `serlink` | Nombre visible de la instancia |
+| `SERLINK_NAME` | `SerLink` | Nombre visible de la instancia |
 | `SERLINK_MAX_BRAINS` | `32` | Índices de cerebros en memoria a la vez |
 | `SERLINK_BRAIN_TTL` | `3600` | Segundos de inactividad antes de descargar un índice |
 | `RUST_LOG` | `info` | Nivel de logs (`info,tower_http=warn`) |
 
-La validación de sesión se cachea en memoria 60 segundos (y los rechazos 15 segundos). Si el servidor de login no responde, serlink **falla cerrado**: devuelve `503` en vez de dejar pasar la petición.
+La validación de sesión se cachea en memoria 60 segundos (y los rechazos 15 segundos). Si el servidor de login no responde, SerLink **falla cerrado**: devuelve `503` en vez de dejar pasar la petición.
 
 ## Despliegue
 

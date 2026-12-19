@@ -5,7 +5,7 @@ primary_target: "web/index.html"
 related_targets: ["web/app.css","web/graph.js"]
 ---
 
-# Surface: app web de serlink (shell, editor, vistas, grafo)
+# Surface: app web de SerLink (shell, editor, vistas, grafo)
 
 Modo: Operate. Usuarios: el autor, sus agentes IA, la comunidad de IA de The Indie Brand y amigos. PC en sesiones largas (a menudo de noche) y móvil para consultas rápidas. Tarea: escribir, leer y enlazar notas Markdown; explorar el grafo.
 

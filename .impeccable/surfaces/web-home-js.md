@@ -10,7 +10,7 @@ related_targets: ["web/index.html","web/app.css"]
 Scope: la pantalla que ve quien llega sin sesión a `/`. Sustituye a la tarjeta de acceso.
 Mode: Persuade.
 Audience: la comunidad de IA de The Indie Brand, amigos y cualquiera que llegue por un enlace. Cualquiera puede registrarse con Discord.
-Job: entender en segundos qué es serlink, verlo funcionando y crear su cerebro.
+Job: entender en segundos qué es SerLink, verlo funcionando y crear su cerebro.
 Proof: la app real con notas de ejemplo, una galaxia de ejemplo viva y el comando MCP real.
 Constraints: español, tono cercano; sin fuentes ni scripts de terceros; todo embebido en el binario.
 

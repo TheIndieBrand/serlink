@@ -494,7 +494,7 @@ date: 2026-12-11
 ---
 ```
 
-Campos usados por Serlink: `title`, `tags`, `aliases`, `date`.
+Campos usados por SerLink: `title`, `tags`, `aliases`, `date`.
 
 ## Etiquetas
 
@@ -538,7 +538,7 @@ tags:
 
 ## La idea
 
-Serlink no es una app cerrada: es una carpeta con Markdown y un servidor pequeño.
+SerLink no es una app cerrada: es una carpeta con Markdown y un servidor pequeño.
 Tus notas sobreviven a la app. Eso es el punto.
 "#,
     ),

@@ -189,7 +189,7 @@ async function init() {
     applyLayout();
     await checkAuth();
   } catch (error) {
-    console.error("serlink no pudo arrancar", error);
+    console.error("SerLink no pudo arrancar", error);
     showBootError();
   }
 }
@@ -319,7 +319,7 @@ async function enterApp() {
       el.userAvatar.hidden = true;
     }
   }
-  document.title = `${user?.name || "serlink"} · tu cerebro`;
+  document.title = `${user?.name || "SerLink"} · tu cerebro`;
   await refreshSidebar();
   await route();
 }
@@ -328,7 +328,7 @@ function showLogin() {
   el.shell.classList.add("hidden");
   el.loading.classList.add("hidden");
   el.login.classList.remove("hidden");
-  document.title = "serlink · tu segundo cerebro, y el de tu IA";
+  document.title = "SerLink · tu segundo cerebro, y el de tu IA";
   import("./home.js").then((home) => home.mountHome(el.login)).catch(() => {});
 }
 
@@ -450,7 +450,7 @@ async function openNote(path, options = {}) {
     if (window.innerWidth <= 900) state.inspectorOpen = false;
     applyLayout();
     setViewMode(state.viewMode, { silent: true });
-    document.title = `${data.note.title} · serlink`;
+    document.title = `${data.note.title} · SerLink`;
     if (options.focus) el.editor.focus();
     hideSuggest();
     closeSidebar();
@@ -683,7 +683,7 @@ async function saveNow() {
       state.savedAt = Date.now() / 1000;
       updateCrumbs(data.note.path);
       updateInspector(data);
-      document.title = `${data.note.title} · serlink`;
+      document.title = `${data.note.title} · SerLink`;
       if (el.editor.value === content) el.preview.innerHTML = data.html;
       if (previousTitle !== data.note.title || previousTags !== (data.note.tags || []).join(",")) {
         refreshSidebar();
@@ -1109,7 +1109,7 @@ function enterListView(kicker, title, subtitle, crumbs) {
   el.statusSave.textContent = "";
   clearInspector();
   el.custom.scrollTop = 0;
-  document.title = `${title} · serlink`;
+  document.title = `${title} · SerLink`;
   return `
     <div class="custom-inner">
       <h1 class="view-title">${escapeHtml(title)}</h1>
@@ -1230,7 +1230,7 @@ async function showGraph() {
   el.statusInfo.textContent = "";
   el.statusSave.textContent = "";
   clearInspector();
-  document.title = "Grafo · serlink";
+  document.title = "Grafo · SerLink";
   el.custom.scrollTop = 0;
   el.custom.innerHTML = `<div class="graph-view">
     <div class="graph-bar">

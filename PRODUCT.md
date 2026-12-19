@@ -8,7 +8,7 @@ web
 
 ## Users
 
-- El autor de Serlink, que lo usa como su segundo cerebro personal.
+- El autor de SerLink, que lo usa como su segundo cerebro personal.
 - Sus agentes de IA (Claude y otros), que leen y escriben notas por MCP y por la API.
 - La comunidad de IA de The Indie Brand y sus amigos, cada uno con su propio cerebro separado.
 
@@ -41,7 +41,7 @@ Un cerebro que comparten una persona y sus agentes de IA, con el mismo acceso a 
 
 ## Brand Commitments
 
-- Nombre: serlink, en minúsculas.
+- Nombre: SerLink, siempre con S y L mayúsculas.
 - Pertenece al ecosistema The Indie Brand.
 - Compromiso visual del usuario: el grafo debe sentirse como una galaxia.
 

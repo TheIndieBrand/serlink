@@ -22,7 +22,7 @@ impl Config {
         let daily_dir = daily_dir
             .or_else(|| std::env::var("SERLINK_DAILY_DIR").ok())
             .unwrap_or_else(|| "Diario".to_string());
-        let site_name = std::env::var("SERLINK_NAME").unwrap_or_else(|_| "serlink".to_string());
+        let site_name = std::env::var("SERLINK_NAME").unwrap_or_else(|_| "SerLink".to_string());
         let login_url = std::env::var("SERLINK_LOGIN_URL")
             .unwrap_or_else(|_| "https://login.theindiebrand.es".to_string())
             .trim()

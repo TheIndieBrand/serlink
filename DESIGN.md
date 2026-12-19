@@ -1,5 +1,5 @@
 ---
-name: serlink
+name: SerLink
 description: A private Markdown brain drawn as a printed star atlas, where every note is a catalogued entry of the sky.
 colors:
   chart-blue: "#0e1a2b"
@@ -149,13 +149,13 @@ components:
     padding: "22px 24px 18px"
 ---
 
-# Design System: serlink
+# Design System: SerLink
 
 ## Overview
 
 **Creative North Star: "The Printed Star Atlas"**
 
-serlink is a working instrument drawn as a celestial chart. The ground is chart blue with a quiet, static star field (painted once by `paintSky()` in atlas.js), text is printed in cool ink, and star gold marks where you are and what you can do. Every top-level folder is a constellation with its own star hue. The same hue follows a note through the tree, the list cards, the inspector's link chart and the graph, so place is legible by colour before it is read.
+SerLink is a working instrument drawn as a celestial chart. The ground is chart blue with a quiet, static star field (painted once by `paintSky()` in atlas.js), text is printed in cool ink, and star gold marks where you are and what you can do. Every top-level folder is a constellation with its own star hue. The same hue follows a note through the tree, the list cards, the inspector's link chart and the graph, so place is legible by colour before it is read.
 
 The chrome is dense and quiet, built for long night sessions: thin 1px rules instead of boxes, tonal steps instead of shadows at rest, small corners, system sans for everything you operate, mono for codes and the editor. A Bodoni Moda display voice is reserved for titles, the printed-atlas engraving on top of a practical tool. The one place the world opens up is the graph, a canvas galaxy that the user returns to "the way one looks at the sky": a parallax star field, spiral-arm dust around a warm core, a nebula per folder, haloed stars and constellation lines in folder hue.
 
@@ -310,7 +310,7 @@ A full-bleed canvas on the void gradient. Constellations (one per top-level fold
 - **Don't** set UI controls, counts, codes, metadata or status in Bodoni Moda.
 - **Don't** give in-page surfaces (cards, rows, inspector sections) a drop shadow or a radius above 4px.
 - **Don't** load fonts, icons or scripts from a third party; Bodoni Moda ships self-hosted from `web/fonts/` and icons live in the inline SVG sprite.
-- **Don't** capitalise the brand: the wordmark is always lowercase serlink, in Bodoni beside the gold logo chip.
+- **Don't** write the brand any other way: it is always SerLink (capital S and L), in Bodoni beside the gold logo chip.
 - **Don't** colour a folder by hand or by a second palette; unknown folders fall back to the hash in `web/atlas.js`.
 
 ## Public landing (updated 2026-12-19)

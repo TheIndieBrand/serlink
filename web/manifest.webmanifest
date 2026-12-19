@@ -1,6 +1,6 @@
 {
-  "name": "serlink",
-  "short_name": "serlink",
+  "name": "SerLink",
+  "short_name": "SerLink",
   "description": "Tu segundo cerebro Markdown, autohospedado.",
   "start_url": "/",
   "scope": "/",

@@ -15,7 +15,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 pub(crate) const PROTOCOL_VERSION: &str = "2025-06-18";
 
-const INSTRUCTIONS: &str = "Este es el cerebro Markdown de Serlink, una cuenta privada. Antes de escribir, busca conocimiento existente con search_notes y, si existe, lee 'Sistema/Protocolo IA'. Prefiere append_note sobre write_note para no destruir contenido. Enlaza siempre con [[wikilinks]] a notas existentes o pendientes. No borres ni renombres notas sin confirmación explícita del humano.";
+const INSTRUCTIONS: &str = "Este es el cerebro Markdown de SerLink, una cuenta privada. Antes de escribir, busca conocimiento existente con search_notes y, si existe, lee 'Sistema/Protocolo IA'. Prefiere append_note sobre write_note para no destruir contenido. Enlaza siempre con [[wikilinks]] a notas existentes o pendientes. No borres ni renombres notas sin confirmación explícita del humano.";
 
 pub fn tools() -> Value {
     json!([
