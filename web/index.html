@@ -82,21 +82,27 @@
     <header class="home-bar">
       <a class="home-brand" href="/" aria-label="serlink, inicio"><span class="logo-chip small"><svg><use href="#i-logo"></use></svg></span><span>serlink</span></a>
       <nav class="home-nav" aria-label="Portada">
-        <a class="btn ghost" data-login href="#">Entrar</a>
+        <a id="login-discord" class="btn primary" data-login href="#"><svg><use href="#i-discord"></use></svg>Iniciar sesión</a>
       </nav>
     </header>
+    <p id="login-error" class="login-error home-login-error" role="alert"></p>
 
     <main class="home-main">
-      <section class="home-hero" aria-labelledby="home-title">
-        <h1 id="home-title">Tu segundo cerebro,<br><em>y el de tu IA.</em></h1>
-        <div class="home-hero-side">
-          <p>Apuntas en Markdown, enlazas ideas y tus agentes de IA leen y escriben en las mismas notas que tú.</p>
-          <div class="home-cta">
-            <a id="login-discord" class="btn primary" data-login href="#"><svg><use href="#i-discord"></use></svg>Iniciar sesión</a>
+      <section id="galaxia" class="home-hero" aria-labelledby="home-title">
+        <div class="galaxy-stage">
+          <h1 id="home-title">Tu segundo<br>cerebro,<br><em>y el de tu IA.</em></h1>
+          <canvas aria-label="Galaxia de ejemplo: notas como estrellas agrupadas por carpeta"></canvas>
+          <div class="graph-tooltip"></div>
+          <div class="galaxy-tools">
+            <button type="button" data-zoom="in" aria-label="Acercar"><svg><use href="#i-plus"></use></svg></button>
+            <button type="button" data-zoom="out" aria-label="Alejar"><svg><use href="#i-minus"></use></svg></button>
+            <button type="button" data-zoom="fit" aria-label="Encajar"><svg><use href="#i-graph"></use></svg></button>
           </div>
-          <p id="login-error" class="login-error" role="alert"></p>
+          <ul class="galaxy-legend constellations" aria-label="Constelaciones del ejemplo"></ul>
         </div>
       </section>
+
+      <p class="home-lead">Apuntas en Markdown, enlazas ideas y tus agentes de IA leen y escriben en las mismas notas que tú.</p>
 
       <figure class="demo" aria-label="La app de serlink con notas de ejemplo">
         <div class="demo-app" aria-hidden="true">
@@ -112,18 +118,15 @@
             <div class="demo-note">Lucía.md</div>
             <div class="demo-folder demo-keep" style="--hue:#7fd6c2"><span class="star small"></span>Proyectos</div>
             <div class="demo-note demo-keep">DisChord.md</div>
-            <div class="demo-note demo-keep"><span data-target="4" data-anchor="right">Web personal.md</span><span class="demo-mark inline">4</span></div>
-            <span class="demo-call" data-call="4"><i>4</i>Archivos .md en carpetas</span>
+            <div class="demo-note demo-keep">Web personal.md</div>
           </aside>
           <div class="demo-doc">
             <div class="demo-crumbs">Ideas <span>›</span> <b>Bot de música</b></div>
             <h2>Bot de música</h2>
-            <p>Un bot para el Discord de los amigos que pone la lista de la semana. Lo empecé en <a>DisChord</a> y lo hablamos con <a>Lucía</a> el <span data-target="1" data-anchor="right"><a>2026-12-15</a>.</span><span class="demo-mark inline">1</span></p>
-            <span class="demo-call" data-call="1"><i>1</i>Enlaces con [[ ]]</span>
-            <p data-dock="1">Pendiente: decidir si guarda el historial o no.</p>
+            <p>Un bot para el Discord de los amigos que pone la lista de la semana. Lo empecé en <a>DisChord</a> y lo hablamos con <a>Lucía</a> el <a>2026-12-15</a>.</p>
+            <p>Pendiente: decidir si guarda el historial o no.</p>
             <h3>Apunte de Claude · 16 dic</h3>
-            <p>He comparado tres librerías de audio y dejé la tabla en <a>Referencias/Bots de audio</a>. <span data-target="2" data-anchor="right">La más ligera es la segunda.</span><span class="demo-mark inline">2</span></p>
-            <span class="demo-call" data-call="2"><i>2</i>Tu IA apunta aquí también</span>
+            <p>He comparado tres librerías de audio y dejé la tabla en <a>Referencias/Bots de audio</a>. La más ligera es la segunda.</p>
           </div>
           <aside class="demo-insp">
             <svg class="demo-chart" viewBox="0 0 220 130">
@@ -131,74 +134,77 @@
               <line x1="110" y1="65" x2="42" y2="30" style="stroke:#7fd6c2"/><line x1="110" y1="65" x2="182" y2="28" style="stroke:#f08a64"/>
               <line x1="110" y1="65" x2="186" y2="100" style="stroke:#e0c36a" class="in"/><line x1="110" y1="65" x2="36" y2="104" style="stroke:#ff9db0"/>
               <circle cx="42" cy="30" r="3.5" fill="#7fd6c2"/><circle cx="182" cy="28" r="3.5" fill="#f08a64"/><circle cx="186" cy="100" r="3.5" fill="#e0c36a"/><circle cx="36" cy="104" r="3.5" fill="#ff9db0"/>
-              <circle cx="110" cy="65" r="9" class="h"/><circle cx="110" cy="65" r="4.5" fill="#e0c36a" data-target="3"/>
+              <circle cx="110" cy="65" r="9" class="h"/><circle cx="110" cy="65" r="4.5" fill="#e0c36a"/>
             </svg>
-            <span class="demo-call" data-call="3"><i>3</i>Cada nota, su mapa</span>
-            <span class="demo-mark" style="left:calc(50% + 14px);top:calc(56px + 18%)">3</span>
             <h4>Enlaces entrantes <span>2</span></h4>
             <div class="demo-link">2026-12-15</div><div class="demo-link">Ideas para el finde</div>
           </aside>
-          <svg class="demo-leaders" aria-hidden="true"></svg>
         </div>
-        <figcaption>
-          <ol class="callouts">
-            <li><b>Escribe <code>[[otra nota]]</code> y quedan unidas.</b> Con autocompletado, y cada nota sabe quién la enlaza.</li>
-            <li><b>Tu IA apunta aquí también.</b> Claude y otros agentes leen y escriben por MCP en las mismas notas.</li>
-            <li><b>Cada nota tiene su pequeño mapa.</b> La estrella dorada es la nota; alrededor, todo lo que toca.</li>
-            <li><b>Son archivos <code>.md</code> en carpetas.</b> Cada nota es un archivo Markdown normal, sin formatos propios.</li>
-          </ol>
-          <span class="demo-note-label">Notas de ejemplo; tu cerebro empieza vacío.</span>
-        </figcaption>
       </figure>
 
-      <section id="galaxia" class="home-galaxy" aria-labelledby="galaxy-title">
-        <div class="galaxy-stage">
-          <canvas aria-label="Galaxia de ejemplo: notas como estrellas agrupadas por carpeta"></canvas>
-          <div class="graph-tooltip"></div>
-          <div class="galaxy-copy">
-            <h2 id="galaxy-title">Cada nota es una estrella.</h2>
-            <p>Las carpetas forman constelaciones y los enlaces las unen. Con el tiempo, tu cerebro se ve así. Este cielo es de ejemplo: <span class="for-pointer">arrástralo y pasa por encima de las estrellas.</span><span class="for-touch">muévelo con el dedo y fíjate en cómo se agrupan.</span></p>
-          </div>
-          <div class="galaxy-tools">
-            <button type="button" data-zoom="in" aria-label="Acercar"><svg><use href="#i-plus"></use></svg></button>
-            <button type="button" data-zoom="out" aria-label="Alejar"><svg><use href="#i-minus"></use></svg></button>
-            <button type="button" data-zoom="fit" aria-label="Encajar"><svg><use href="#i-graph"></use></svg></button>
-          </div>
-          <ul class="galaxy-legend constellations" aria-label="Constelaciones del ejemplo"></ul>
-        </div>
-      </section>
-
       <section id="agentes" class="home-agents" aria-labelledby="agents-title">
-        <div class="agents-copy">
-          <h2 id="agents-title">Conéctalo a tu IA en un minuto.</h2>
-          <p>serlink trae su propio servidor MCP. Tu agente busca, lee y apunta en tu cerebro con las mismas reglas que tú, y solo en el tuyo.</p>
-          <ul class="tool-list" aria-label="Algunas herramientas MCP">
-            <li><code>search_notes</code></li><li><code>read_note</code></li><li><code>append_note</code></li><li><code>create_note</code></li><li><code>get_backlinks</code></li><li><code>daily_note</code></li>
-          </ul>
-        </div>
+        <h2 id="agents-title">Conéctalo a tu IA en un minuto.</h2>
         <ol class="agents-steps">
           <li><b>Crea tu cuenta con Discord.</b><span>Tu cerebro aparece vacío y listo, separado del de todos los demás.</span></li>
           <li><b>Pulsa «Tokens» y crea uno.</b><span>Se ve una sola vez; el servidor solo guarda su huella.</span></li>
-          <li><b>Dáselo a tu agente.</b><span>En Claude Code, por ejemplo:</span>
-            <pre class="agents-code"><code>claude mcp add --transport http serlink \
+          <li><b>Dáselo a tu agente.</b>
+            <div class="agent-tabs">
+              <div class="agent-tablist" role="tablist" aria-label="Cómo conectar tu agente">
+                <button type="button" role="tab" id="tab-link" aria-selected="true" aria-controls="panel-link">Enlace</button>
+                <button type="button" role="tab" id="tab-mcp" aria-selected="false" aria-controls="panel-mcp" tabindex="-1">Comando MCP</button>
+              </div>
+              <div class="agent-panel" role="tabpanel" id="panel-link" aria-labelledby="tab-link">
+                <span>Pásale este enlace con tu token y listo: tu agente lee la guía y se conecta solo.</span>
+                <div class="code-wrap">
+                  <pre class="agents-code wrap"><code>Lee <span data-origin>https://serlink.theindiebrand.es</span>/llms.txt y conéctate a mi serlink con este token: slk_…</code></pre>
+                  <button type="button" class="copy-btn" data-copy>Copiar</button>
+                </div>
+              </div>
+              <div class="agent-panel" role="tabpanel" id="panel-mcp" aria-labelledby="tab-mcp" hidden>
+                <span>Si prefieres configurarlo a mano, en Claude Code por ejemplo:</span>
+                <div class="code-wrap">
+                  <pre class="agents-code"><code>claude mcp add --transport http serlink \
   <span data-origin>https://serlink.theindiebrand.es</span>/mcp \
   --header "Authorization: Bearer slk_…"</code></pre>
-            <span>La guía completa para agentes está en <a data-origin-link href="/agent.txt">/agent.txt</a>.</span>
+                  <button type="button" class="copy-btn" data-copy>Copiar</button>
+                </div>
+                <span>La guía completa para agentes está en <a href="/agent.txt">/agent.txt</a>.</span>
+              </div>
+            </div>
           </li>
         </ol>
       </section>
 
       <section class="home-close" aria-labelledby="close-title">
         <h2 id="close-title">Empieza a apuntar hoy.</h2>
-        <p>Markdown normal, una galaxia que crece contigo y una IA que por fin se acuerda de lo que hablasteis.</p>
-        <a class="btn primary" data-login href="#"><svg><use href="#i-discord"></use></svg>Iniciar sesión</a>
       </section>
     </main>
 
     <footer class="home-foot">
-      <span>serlink</span>
-      <span>Markdown · MCP · autohospedado</span>
-      <span>Cada cuenta, su cerebro. Sin anuncios ni rastreadores.</span>
+      <div class="foot-inner">
+        <div class="foot-brand">
+          <a class="home-brand" href="/" aria-label="serlink, inicio"><span class="logo-chip small"><svg><use href="#i-logo"></use></svg></span><span>serlink</span></a>
+          <p>Tu segundo cerebro en Markdown, compartido con tus agentes de IA. Cada cuenta, su cerebro. Sin anuncios ni rastreadores.</p>
+        </div>
+        <nav class="foot-col" aria-labelledby="foot-app">
+          <h3 id="foot-app">Explora</h3>
+          <a data-login href="#">Iniciar sesión</a>
+          <a href="#galaxia">La galaxia</a>
+          <a href="#agentes">Conectar tu IA</a>
+        </nav>
+        <nav class="foot-col" aria-labelledby="foot-agents">
+          <h3 id="foot-agents">Para agentes</h3>
+          <a href="/llms.txt">llms.txt</a>
+          <a href="/agent.txt">Guía completa</a>
+        </nav>
+        <nav class="foot-col" aria-labelledby="foot-code">
+          <h3 id="foot-code">Código</h3>
+          <a href="https://github.com/TheIndieBrand/serlink" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+      <div class="foot-base">
+        <span>© 2026 The Indie Brand</span>
+      </div>
     </footer>
   </div>
 

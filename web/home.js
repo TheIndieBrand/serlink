@@ -50,24 +50,25 @@ export function mountHome(root) {
   for (const node of root.querySelectorAll("[data-origin]")) node.textContent = location.origin;
   if (mounted) return;
   mounted = true;
-  annotate(root);
+  setupTabs(root);
+  setupCopy(root);
 
   const stage = root.querySelector(".galaxy-stage");
   const canvas = stage?.querySelector("canvas");
   if (!canvas) return;
+  // The title sits on the galaxy: beside the stars on wide screens, above on narrow ones.
+  const title = stage.querySelector("h1");
+  const narrow = () => canvas.clientWidth <= 820;
   const start = () => {
     if (galaxy) return;
     galaxy = new GraphView(canvas, stage.querySelector(".graph-tooltip"), sampleGraph(), {
       onOpen: () => {},
       wheelZoom: false,
+      insetLeft: () => (narrow() ? 0 : title.offsetLeft + title.offsetWidth + 40),
+      insetTop: () => (narrow() ? title.offsetTop + title.offsetHeight : 0),
       // Phones: fill the plate and name the busiest stars; desktop names them all.
       fitPad: () => (canvas.clientWidth < 620 ? 34 : Math.min(120, canvas.clientHeight * 0.16)),
       labelDegree: () => (canvas.clientWidth < 620 ? 4 : 0),
-      insetLeft: () => {
-        const copy = stage.querySelector(".galaxy-copy");
-        if (!copy || getComputedStyle(copy).position !== "absolute") return 0;
-        return copy.getBoundingClientRect().right - stage.getBoundingClientRect().left;
-      },
     });
     const legend = stage.querySelector(".galaxy-legend");
     legend.replaceChildren(
@@ -102,58 +103,46 @@ export function mountHome(root) {
   }
 }
 
-// Dashed leaders from each callout chip to the thing it explains.
-function annotate(root) {
-  const app = root.querySelector(".demo-app");
-  const svg = app?.querySelector(".demo-leaders");
-  if (!app || !svg) return;
-  const ns = "http://www.w3.org/2000/svg";
-  const draw = () => {
-    svg.replaceChildren();
-    const base = app.getBoundingClientRect();
-    // Dock chips beside a short line of the note so they never sit on text.
-    for (const chip of app.querySelectorAll(".demo-call")) {
-      const dock = app.querySelector(`[data-dock="${chip.dataset.call}"]`);
-      if (!dock || chip.offsetParent === null) continue;
-      const d = dock.getBoundingClientRect();
-      chip.style.top = `${Math.round(d.top - base.top + d.height / 2 - chip.offsetHeight / 2)}px`;
+// "Dáselo a tu agente": two ways, as tabs (arrow keys move between them).
+function setupTabs(root) {
+  const tabs = [...root.querySelectorAll('.agent-tablist [role="tab"]')];
+  const select = (tab, focus) => {
+    for (const other of tabs) {
+      const on = other === tab;
+      other.setAttribute("aria-selected", String(on));
+      other.tabIndex = on ? 0 : -1;
+      root.querySelector(`#${other.getAttribute("aria-controls")}`).hidden = !on;
     }
-    for (const chip of app.querySelectorAll(".demo-call")) {
-      const target = app.querySelector(`[data-target="${chip.dataset.call}"]`);
-      if (!target || chip.offsetParent === null) continue;
-      const c = chip.getBoundingClientRect();
-      // A wrapped phrase points at the end of its last line.
-      const lines = target.getClientRects();
-      const t = target.dataset.anchor === "right" && lines.length ? lines[lines.length - 1] : target.getBoundingClientRect();
-      if (!t.width && !t.height) continue;
-      const tx = (target.dataset.anchor === "right" ? t.right + 9 : t.left + t.width / 2) - base.left;
-      const ty = (target.dataset.anchor === "top" ? t.top - 7 : t.top + t.height / 2) - base.top;
-      // Leave the chip from the side that faces the target.
-      const cx = c.left + c.width / 2 - base.left;
-      const cy = c.top + c.height / 2 - base.top;
-      let sx = cx;
-      let sy = cy;
-      if (Math.abs(ty - cy) > c.height / 2 + 6) sy = ty < cy ? c.top - base.top : c.bottom - base.top;
-      else sx = tx < cx ? c.left - base.left : c.right - base.left;
-      const line = document.createElementNS(ns, "line");
-      line.setAttribute("x1", sx);
-      line.setAttribute("y1", sy);
-      line.setAttribute("x2", tx);
-      line.setAttribute("y2", ty);
-      const ring = document.createElementNS(ns, "circle");
-      ring.setAttribute("class", "ring");
-      ring.setAttribute("cx", tx);
-      ring.setAttribute("cy", ty);
-      ring.setAttribute("r", 7);
-      const dot = document.createElementNS(ns, "circle");
-      dot.setAttribute("class", "dot");
-      dot.setAttribute("cx", tx);
-      dot.setAttribute("cy", ty);
-      dot.setAttribute("r", 2.5);
-      svg.append(line, ring, dot);
-    }
+    if (focus) tab.focus();
   };
-  draw();
-  document.fonts?.ready.then(draw);
-  if ("ResizeObserver" in window) new ResizeObserver(draw).observe(app);
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(tab, false));
+    tab.addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (event.key === "Home") select(tabs[0], true);
+      else if (event.key === "End") select(tabs[tabs.length - 1], true);
+      else if (step) select(tabs[(i + step + tabs.length) % tabs.length], true);
+      else return;
+      event.preventDefault();
+    });
+  });
+}
+
+function setupCopy(root) {
+  for (const button of root.querySelectorAll("[data-copy]")) {
+    button.addEventListener("click", async () => {
+      const code = button.parentElement.querySelector("code");
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = "Copiado";
+        button.classList.add("done");
+      } catch {
+        button.textContent = "No se pudo copiar";
+      }
+      setTimeout(() => {
+        button.textContent = "Copiar";
+        button.classList.remove("done");
+      }, 1800);
+    });
+  }
 }

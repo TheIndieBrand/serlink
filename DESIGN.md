@@ -313,7 +313,6 @@ A full-bleed canvas on the void gradient. Constellations (one per top-level fold
 - **Don't** capitalise the brand: the wordmark is always lowercase serlink, in Bodoni beside the gold logo chip.
 - **Don't** colour a folder by hand or by a second palette; unknown folders fall back to the hash in `web/atlas.js`.
 
-## Public landing (2026-12-16)
+## Public landing (updated 2026-12-19)
 
-The logged-out `/` is a Persuade surface inside this world (contract: `.impeccable/surfaces/web-home-js.md`). It keeps the world's ground, gold and Bodoni, with display sizes above the app ramp: hero H1 `clamp(44px, 6.2vw, 80px)`, section H2 `clamp(34px, 4.2vw, 54px)`, close H2 up to 72px, lead copy 17px. The proof is the real app markup with sample notes, annotated by gold-numbered pill chips joined to their targets by dashed gold leaders (wide screens) or inline markers plus a caption list (≤1279px), then a live sample galaxy (GraphView with `wheelZoom: false`, `insetLeft`, `fitPad`, `labelDegree`). Sample content is always labelled as an example.
-
+The logged-out `/` is a Persuade surface inside this world (contract: `.impeccable/surfaces/web-home-js.md`). The first screen is the sample galaxy edge to edge, with the H1 (`clamp(42px, 6vw, 84px)`) floating over it: stars sit beside the title on wide screens and below it at 820px or less (`insetLeft` / `insetTop` in GraphView). Below it: the lead sentence in Bodoni, the app mock with sample notes, the three connection steps (tabs: link or MCP command), a one-line close and the footer. The only call to action is "Iniciar sesión" in the bar.

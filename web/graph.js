@@ -55,6 +55,7 @@ export class GraphView {
     this.onOpen = options.onOpen || (() => {});
     this.wheelZoom = options.wheelZoom !== false;
     this.insetLeft = options.insetLeft || null;
+    this.insetTop = options.insetTop || null;
     this.fitPad = options.fitPad || null;
     this.labelDegree = options.labelDegree || null;
     this.view = { x: 0, y: 0, k: 1 };
@@ -242,10 +243,11 @@ export class GraphView {
       maxY = Math.max(maxY, node.y);
     }
     const pad = this.fitPad ? this.fitPad() : Math.min(140, Math.min(this.width, this.height) * 0.18);
-    // Room taken by an overlay on the left (the landing's copy panel).
+    // Room taken by an overlay on the left (the landing's title).
     const inset = Math.max(0, Math.min(this.width * 0.5, this.insetLeft ? this.insetLeft() : 0));
+    const top = Math.max(0, Math.min(this.height * 0.5, this.insetTop ? this.insetTop() : 0));
     const w = Math.max(1, this.width - inset - pad * 2);
-    const h = Math.max(1, this.height - pad * 2);
+    const h = Math.max(1, this.height - top - pad * 2);
     const spanX = Math.max(1, maxX - minX);
     const spanY = Math.max(1, maxY - minY);
     const k = Math.min(w / spanX, h / spanY, 2.2);
@@ -253,7 +255,7 @@ export class GraphView {
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
     this.view.x = inset + (this.width - inset) / 2 - cx * this.view.k;
-    this.view.y = this.height / 2 - cy * this.view.k;
+    this.view.y = top + (this.height - top) / 2 - cy * this.view.k;
     this.draw();
   }
 
