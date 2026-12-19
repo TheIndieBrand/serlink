@@ -59,7 +59,6 @@ export class GraphView {
     this.fitPad = options.fitPad || null;
     this.labelDegree = options.labelDegree || null;
     this.view = { x: 0, y: 0, k: 1 };
-    this.query = "";
     this.hover = null;
     this.dragNode = null;
     this.dragStart = null;
@@ -130,7 +129,6 @@ export class GraphView {
         r: Math.min(9, 2.6 + Math.sqrt(node.degree) * 1.5),
         color: group.hue,
         phase: random() * Math.PI * 2,
-        match: true,
       };
     });
     const byId = new Map(this.nodes.map((n) => [n.id, n]));
@@ -275,18 +273,6 @@ export class GraphView {
 
   setBrightness(value) {
     this.brightness = clampBrightness(value);
-  }
-
-  setFilter(query) {
-    this.query = query.trim().toLowerCase();
-    for (const node of this.nodes) {
-      node.match =
-        !this.query ||
-        node.title.toLowerCase().includes(this.query) ||
-        node.id.toLowerCase().includes(this.query) ||
-        node.folder.toLowerCase().includes(this.query);
-    }
-    this.draw();
   }
 
   screenToWorld(x, y) {
@@ -525,10 +511,9 @@ export class GraphView {
     ctx.translate(this.view.x, this.view.y);
     ctx.scale(this.view.k, this.view.k);
     const k = this.view.k;
-    const query = this.query;
     const hoverId = this.hover ? this.hover.id : null;
     const neighbors = hoverId ? this.adjacency.get(hoverId) : null;
-    const dim = query || hoverId ? 0.45 : 1;
+    const dim = hoverId ? 0.45 : 1;
 
     // Galactic core.
     ctx.globalCompositeOperation = "lighter";
@@ -592,7 +577,6 @@ export class GraphView {
       const same = source.group === target.group;
       let alpha = same ? 0.26 : 0.07;
       let color = same ? hexToRgb(source.color).join(",") : "216,225,234";
-      if (query) alpha = source.match && target.match ? 0.3 : 0.03;
       if (hoverId) {
         const touches = source.id === hoverId || target.id === hoverId;
         alpha = touches ? 0.75 : 0.04;
@@ -612,8 +596,7 @@ export class GraphView {
       const isHover = node.id === hoverId;
       const isNeighbor = neighbors && neighbors.has(node.id);
       let alpha = 1;
-      if (query && !node.match) alpha = 0.15;
-      else if (hoverId && !isHover && !isNeighbor) alpha = 0.3;
+      if (hoverId && !isHover && !isNeighbor) alpha = 0.3;
       const twinkle = 0.88 + 0.12 * Math.sin(this.time * 1.7 + node.phase);
       ctx.globalAlpha = Math.min(1, alpha * twinkle * Math.min(1, this.brightness));
       const halo = (isHover ? node.r * 9 : node.r * 7) * Math.max(1, 0.9 / Math.sqrt(k)) * Math.sqrt(this.brightness);
@@ -623,12 +606,12 @@ export class GraphView {
       const showLabel =
         isHover ||
         isNeighbor ||
-        (node.match && minDegree !== null && (node.degree >= minDegree || k > 1.35)) ||
-        (node.match && minDegree === null &&
+        (minDegree !== null && (node.degree >= minDegree || k > 1.35)) ||
+        (minDegree === null &&
           (this.width < 620
             ? node.degree >= 6 || k > 1.6
             : node.degree >= 4 || k > 1.35 || this.nodes.length <= 120));
-      if (showLabel && (!query || node.match)) labels.push({ node, isHover, alpha });
+      if (showLabel) labels.push({ node, isHover, alpha });
     }
     ctx.globalCompositeOperation = "source-over";
 

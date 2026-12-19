@@ -211,7 +211,7 @@
   <div id="shell" class="shell hidden">
     <aside id="sidebar" class="sidebar">
       <div class="brand-row">
-        <a class="brand" href="#/">
+        <a class="brand" href="#/home">
           <span class="logo-chip small"><svg><use href="#i-logo"></use></svg></span>
           <span class="brand-name">serlink</span>
         </a>
@@ -223,23 +223,18 @@
       <div class="search-box">
         <svg class="search-icon"><use href="#i-search"></use></svg>
         <input id="search" type="search" placeholder="Buscar en el cerebro…" autocomplete="off" spellcheck="false">
-        <kbd>⌘K</kbd>
       </div>
 
       <nav class="quicknav">
         <button data-nav="recent"><svg><use href="#i-clock"></use></svg><span>Recientes</span></button>
         <button data-nav="graph"><svg><use href="#i-graph"></use></svg><span>Grafo</span></button>
         <button id="btn-daily"><svg><use href="#i-calendar"></use></svg><span>Diario de hoy</span></button>
+        <button data-nav="tags"><svg><use href="#i-tag"></use></svg><span>Etiquetas</span></button>
       </nav>
 
       <div class="side-block grow">
         <div class="side-head"><span>NOTAS</span><span id="notes-count" class="count"></span></div>
         <div id="tree" class="tree"></div>
-      </div>
-
-      <div class="side-block tags-block">
-        <div class="side-head"><span>ETIQUETAS</span></div>
-        <div id="tags" class="tag-cloud"></div>
       </div>
 
       <div class="sidebar-foot">

@@ -225,7 +225,6 @@ function cacheElements() {
   el.sidebarScrim = $("#sidebar-scrim");
   el.inspectorScrim = $("#inspector-scrim");
   el.tree = $("#tree");
-  el.tags = $("#tags");
   el.notesCount = $("#notes-count");
   el.search = $("#search");
   el.searchResults = $("#search-results");
@@ -349,7 +348,6 @@ async function refreshSidebar() {
     state.tags = tags.tags || [];
     state.stats = stats;
     renderTree();
-    renderTags();
     el.notesCount.textContent = state.notes.length;
   } catch (error) {
     if (error.status !== 401) toast(`No se pudo cargar el índice: ${error.message}`, "error");
@@ -412,25 +410,12 @@ function renderTreeLevel(node, prefix, parent) {
     });
 }
 
-function renderTags() {
-  const fragment = document.createDocumentFragment();
-  const tags = [...state.tags].sort((a, b) => b.count - a.count).slice(0, 26);
-  for (const item of tags) {
-    const button = document.createElement("button");
-    button.className = "tag";
-    button.dataset.tag = item.tag;
-    button.innerHTML = `<span></span><span class="tag-n"></span>`;
-    button.firstElementChild.textContent = `#${item.tag}`;
-    button.lastElementChild.textContent = item.count;
-    fragment.appendChild(button);
-  }
-  el.tags.replaceChildren(fragment);
-}
-
 function markActiveNote() {
   const onNote = location.hash.startsWith("#/note/");
   $$("[data-nav]").forEach((button) => {
-    button.classList.toggle("active", location.hash === `#/${button.dataset.nav}`);
+    const nav = button.dataset.nav;
+    const active = location.hash === `#/${nav}` || (nav === "tags" && location.hash.startsWith("#/tag/"));
+    button.classList.toggle("active", active);
   });
   $$(".tree-row.note", el.tree).forEach((row) => {
     row.classList.toggle("active", onNote && row.dataset.path === state.current?.note.path);
@@ -480,26 +465,36 @@ async function openNote(path, options = {}) {
   }
 }
 
-function updateCrumbs(label) {
-  el.crumbs.replaceChildren();
+// Breadcrumbs: the logo, then one link per step ({ label, hash }).
+function renderCrumbs(items) {
   const mark = document.createElement("a");
   mark.className = "root-mark";
-  mark.href = "#/";
+  mark.href = "#/home";
   mark.title = "Inicio";
+  mark.setAttribute("aria-label", "Inicio");
   mark.innerHTML = `<svg><use href="#i-logo"></use></svg>`;
-  el.crumbs.appendChild(mark);
-
-  const parts = label.split("/");
-  parts.forEach((part, index) => {
+  const nodes = [mark];
+  items.forEach((item, index) => {
     const sep = document.createElement("span");
     sep.className = "sep";
     sep.textContent = "›";
-    el.crumbs.appendChild(sep);
-    const crumb = document.createElement("span");
-    crumb.className = `crumb${index === parts.length - 1 ? " current" : ""}`;
-    crumb.textContent = index === parts.length - 1 ? part.replace(/\.md$/i, "") : part;
-    el.crumbs.appendChild(crumb);
+    sep.setAttribute("aria-hidden", "true");
+    const crumb = document.createElement("a");
+    const current = index === items.length - 1;
+    crumb.className = `crumb${current ? " current" : ""}`;
+    if (current) crumb.setAttribute("aria-current", "page");
+    crumb.href = `#${item.hash}`;
+    crumb.textContent = item.label;
+    crumb.title = item.label;
+    nodes.push(sep, crumb);
   });
+  el.crumbs.replaceChildren(...nodes);
+}
+
+function updateCrumbs(path) {
+  const slash = path.lastIndexOf("/");
+  const folders = slash < 0 ? [] : folderCrumbs(path.slice(0, slash));
+  renderCrumbs([...folders, { label: path.slice(slash + 1).replace(/\.md$/i, ""), hash: `/note/${encodePath(path)}` }]);
 }
 
 // The note's own little star chart: the note is the gold star in the middle,
@@ -1101,14 +1096,14 @@ function moveSearch(delta) {
 /* ------------------------------------------------------------------ */
 /* Views: recent, tags, graph                                           */
 /* ------------------------------------------------------------------ */
-function enterListView(kicker, title, subtitle) {
+function enterListView(kicker, title, subtitle, crumbs) {
   destroyGraph();
   state.mode = "list";
   applyLayout();
   el.editorWrap.classList.add("hidden");
   el.custom.classList.remove("hidden");
   el.actions.classList.remove("can-edit");
-  el.crumbs.innerHTML = `<span class="root-mark"><svg><use href="#i-logo"></use></svg></span><span class="sep">›</span><span class="crumb current">${escapeHtml(title)}</span>`;
+  renderCrumbs(crumbs || [{ label: title, hash: location.hash.slice(1) }]);
   el.statusPath.textContent = kicker.toLowerCase();
   el.statusInfo.textContent = subtitle || "";
   el.statusSave.textContent = "";
@@ -1170,7 +1165,10 @@ async function showRecent() {
 
 async function showTag(tag) {
   state.mode = "list";
-  el.custom.innerHTML = enterListView("Etiqueta", `#${tag}`, "Notas que llevan esta etiqueta.");
+  el.custom.innerHTML = enterListView("Etiqueta", `#${tag}`, "Notas que llevan esta etiqueta.", [
+    { label: "Etiquetas", hash: "/tags" },
+    { label: `#${tag}`, hash: `/tag/${encodePath(tag)}` },
+  ]);
   el.editorWrap.classList.add("hidden");
   el.custom.classList.remove("hidden");
   el.actions.classList.remove("can-edit");
@@ -1185,6 +1183,41 @@ async function showTag(tag) {
   closeSidebar();
 }
 
+function showTags() {
+  const tags = [...state.tags].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "es"));
+  const total = `${tags.length} ${tags.length === 1 ? "etiqueta" : "etiquetas"}`;
+  el.custom.innerHTML = enterListView("Etiquetas", "Etiquetas", "Elige una para ver sus notas.");
+  el.statusInfo.textContent = total;
+  const list = $("#card-list", el.custom);
+  if (!tags.length) {
+    list.innerHTML = `<div class="empty-state">Todavía no hay etiquetas. Escribe #algo en una nota.</div>`;
+  } else {
+    list.className = "tag-cloud large";
+    list.innerHTML = tags
+      .map((item) => `<button class="tag" data-tag="${escapeHtml(item.tag)}"><span>#${escapeHtml(item.tag)}</span><span class="tag-n">${item.count}</span></button>`)
+      .join("");
+  }
+  closeSidebar();
+}
+
+function folderCrumbs(folder) {
+  const parts = folder.split("/");
+  return parts.map((label, index) => ({ label, hash: `/folder/${encodePath(parts.slice(0, index + 1).join("/"))}` }));
+}
+
+function showFolder(folder) {
+  const notes = state.notes
+    .filter((note) => note.path.startsWith(`${folder}/`))
+    .sort((a, b) => b.mtime - a.mtime);
+  const count = `${notes.length} ${notes.length === 1 ? "nota" : "notas"}`;
+  el.custom.innerHTML = enterListView(folder, folder.split("/").pop(), `${count} en esta carpeta.`, folderCrumbs(folder));
+  el.statusPath.textContent = folder;
+  el.statusInfo.textContent = count;
+  if (notes.length) renderCards(notes);
+  else $("#card-list", el.custom).innerHTML = `<div class="empty-state">Esta carpeta no tiene notas.</div>`;
+  closeSidebar();
+}
+
 async function showGraph() {
   destroyGraph();
   state.mode = "graph";
@@ -1192,16 +1225,15 @@ async function showGraph() {
   el.editorWrap.classList.add("hidden");
   el.custom.classList.remove("hidden");
   el.actions.classList.remove("can-edit");
-  el.crumbs.innerHTML = `<span class="root-mark"><svg><use href="#i-logo"></use></svg></span><span class="sep">›</span><span class="crumb current">Grafo</span>`;
-  el.statusPath.textContent = "grafo";
+  renderCrumbs([{ label: "Grafo", hash: "/graph" }]);
+  el.statusPath.textContent = "";
+  el.statusInfo.textContent = "";
   el.statusSave.textContent = "";
   clearInspector();
   document.title = "Grafo · serlink";
   el.custom.scrollTop = 0;
   el.custom.innerHTML = `<div class="graph-view">
     <div class="graph-bar">
-      <div class="graph-title"><svg><use href="#i-graph"></use></svg><strong>Grafo</strong><span id="graph-count"></span></div>
-      <div class="graph-search"><svg><use href="#i-search"></use></svg><input id="graph-filter" type="search" placeholder="Filtrar notas…" autocomplete="off"></div>
       <div class="graph-controls">
         <button data-zoom="in" title="Acercar" aria-label="Acercar"><svg><use href="#i-plus"></use></svg></button>
         <button data-zoom="out" title="Alejar" aria-label="Alejar"><svg><use href="#i-minus"></use></svg></button>
@@ -1231,7 +1263,6 @@ async function showGraph() {
     setupBrightness(brightness);
     const nodes = data.nodes.length;
     const links = data.links.length;
-    $("#graph-count").textContent = "";
     const legend = $("#graph-constellations");
     legend.replaceChildren(
       ...graphView.constellations.map((item) => {
@@ -1243,11 +1274,8 @@ async function showGraph() {
         return li;
       })
     );
-    if (graphView.dropped) {
-      $("#graph-count").textContent = `mostrando 900 de ${nodes}`;
-    }
-    el.statusInfo.textContent = `${nodes} notas · ${links} enlaces`;
-    $("#graph-filter").addEventListener("input", (event) => graphView?.setFilter(event.target.value));
+    const shown = graphView.dropped ? ` · mostrando 900` : "";
+    el.statusInfo.textContent = `${nodes} notas · ${links} enlaces${shown}`;
     $$("[data-zoom]", el.custom).forEach((button) => {
       button.addEventListener("click", () => {
         if (!graphView) return;
@@ -1292,6 +1320,25 @@ async function route() {
       await flushSave();
       if (token !== routeToken) return;
       await showRecent();
+      return;
+    }
+    if (raw === "/tags") {
+      await flushSave();
+      if (token !== routeToken) return;
+      showTags();
+      return;
+    }
+    if (raw.startsWith("/folder/")) {
+      await flushSave();
+      if (token !== routeToken) return;
+      showFolder(decodePath(raw.slice(8)));
+      return;
+    }
+    if (raw === "/home") {
+      // The logo: the "Inicio" note when there is one, the latest notes otherwise.
+      const home = state.notes.some((note) => note.path === "Inicio.md") ? "/note/Inicio.md" : "/recent";
+      history.replaceState(null, "", `#${home}`);
+      await route();
       return;
     }
     if (raw.startsWith("/tag/")) {
@@ -1801,8 +1848,7 @@ function bindEvents() {
   el.dailyBtn.addEventListener("click", openDaily);
   $$("[data-nav]").forEach((button) => {
     button.addEventListener("click", () => {
-      if (button.dataset.nav === "recent") go("/recent");
-      else if (button.dataset.nav === "graph") go("/graph");
+      go(`/${button.dataset.nav}`);
       closeSidebar();
     });
   });
@@ -1830,14 +1876,6 @@ function bindEvents() {
       localStorage.setItem("serlink:collapsed", JSON.stringify([...state.collapsed]));
       folderRow.classList.toggle("collapsed");
       if (children) children.hidden = !children.hidden;
-    }
-  });
-
-  el.tags.addEventListener("click", (event) => {
-    const tag = event.target.closest("[data-tag]");
-    if (tag) {
-      go(`/tag/${encodePath(tag.dataset.tag)}`);
-      closeSidebar();
     }
   });
 
