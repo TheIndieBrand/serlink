@@ -836,7 +836,12 @@ pub async fn static_files(
     if path.starts_with("api/") || path == "mcp" {
         return ApiError::not_found("ruta no encontrada").into_response();
     }
-    let requested = if path.is_empty() { "index.html" } else { path };
+    let requested = match path.trim_end_matches('/') {
+        "" => "index.html",
+        "privacidad" => "privacidad.html",
+        "terminos" => "terminos.html",
+        _ => path,
+    };
     if WEB.get_file(requested).is_none()
         && let Some(page) = profile_page(&state, requested, &headers)
     {

@@ -1381,3 +1381,25 @@ body.guest .brain-btn { pointer-events: none; }
 .connect-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .connect-note.warn { padding: 10px 12px; border: 1px solid rgba(240, 163, 94, 0.45); border-radius: var(--radius-sm); background: rgba(240, 163, 94, 0.1); color: var(--text); }
 .token-list { max-height: 45vh; overflow-y: auto; }
+
+/* ---------- Privacy and terms: plain pages to read ---------- */
+.foot-legal { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.foot-legal a, .legal-foot a { padding: 4px 0; color: var(--muted); }
+.foot-legal a:hover, .legal-foot a:hover { color: var(--accent-strong); }
+body.legal { height: auto; min-height: 100%; overflow: auto; }
+.legal-top, .legal main, .legal-foot { width: min(720px, 100% - 2 * clamp(20px, 5vw, 64px)); margin: 0 auto; }
+.legal-top { padding: 22px 0; }
+.legal-top .home-brand { width: fit-content; }
+.legal main { padding: 32px 0 64px; font-size: 16px; line-height: 1.65; }
+.legal h1 { margin: 0 0 14px; color: var(--text-strong); font: 600 clamp(34px, 6vw, 48px)/1.1 var(--display); text-wrap: balance; }
+.legal-lede { margin: 0 0 14px; color: var(--text); font-size: 18px; line-height: 1.55; text-wrap: pretty; }
+.legal-date { margin: 0; color: var(--muted); font-size: 14px; }
+.legal h2 { margin: 44px 0 10px; color: var(--text-strong); font: 600 25px/1.25 var(--display); }
+.legal section p { margin: 0 0 12px; max-width: 68ch; text-wrap: pretty; }
+.legal section ul { display: grid; gap: 8px; margin: 0 0 14px; padding-left: 20px; max-width: 68ch; }
+.legal li::marker { color: var(--accent); }
+.legal strong { color: var(--text-strong); font-weight: 600; }
+.legal section a { text-decoration: underline; text-decoration-color: var(--accent-line); }
+.legal section a:hover { text-decoration-color: currentColor; }
+.legal a:focus-visible, .foot-legal a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.legal-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 20px 0 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }

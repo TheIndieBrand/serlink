@@ -402,6 +402,10 @@ Para una copia incremental, restic o un repositorio git privado por cerebro func
 - Lo compartido se resuelve en el servidor en cada petición (nada se cachea en el cliente): un permiso retirado deja de valer al instante.
 - El Markdown se sanea con `ammonia` y `/api/files` se sirve con `Content-Security-Policy: sandbox` y sin tipos ejecutables, porque ahora otras personas pueden leer tus notas.
 
+### Privacidad y términos
+
+`/privacidad` y `/terminos` (`web/privacidad.html` y `web/terminos.html`) describen la instancia de serlink.theindiebrand.es: responsable, proveedores, plazos y plan Plus. Si alojas la tuya para otras personas, sustitúyelas por las tuyas. Si cambia lo que se guarda o con quién se comparte, hay que actualizarlas con su fecha.
+
 ## Desarrollo
 
 ```bash
