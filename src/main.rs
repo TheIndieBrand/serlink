@@ -1,12 +1,17 @@
 mod api;
 mod auth;
 mod config;
+mod connect;
+mod constellation;
 mod db;
 mod guide;
 mod index;
 mod login;
 mod markdown;
 mod mcp;
+mod plus;
+mod share_api;
+mod spaces;
 mod vault;
 
 use anyhow::{Result, anyhow, bail};
@@ -14,19 +19,20 @@ use axum::{
     Router,
     extract::DefaultBodyLimit,
     middleware,
-    routing::{delete, get, post},
+    routing::{delete, get, patch, post, put},
 };
 use clap::{Parser, Subcommand};
 use config::Config;
 use db::Db;
 use index::Index;
 use login::LoginClient;
+use plus::PlusClient;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tower_http::{compression::CompressionLayer, trace::TraceLayer};
 use tracing_subscriber::EnvFilter;
-use vault::Vault;
+use vault::{Account, Vault};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -39,22 +45,64 @@ pub struct AppState {
     pub cfg: Config,
     pub db: Db,
     pub login: LoginClient,
-    brains: Mutex<HashMap<String, BrainEntry>>,
+    pub plus: PlusClient,
+    pub(crate) brains: Mutex<HashMap<String, BrainEntry>>,
+    accounts: Mutex<HashMap<String, Arc<Account>>>,
+    /// Apps waiting for someone to allow them, by code.
+    pub connects: Mutex<connect::Requests>,
+    /// Rendered constellation images, by user.
+    pub constellations: Mutex<HashMap<String, CachedImage>>,
 }
 
+/// A rendered PNG and when it was drawn.
+pub type CachedImage = (std::time::Instant, Arc<Vec<u8>>);
+
 impl AppState {
-    /// One isolated Markdown vault per account, opened lazily and cached.
+    /// Shared storage of an account, with the limit of its current plan.
+    pub fn account(&self, user_id: &str) -> Arc<Account> {
+        let limit = if self.plus.known(&self.db, user_id) {
+            self.cfg.plus_limit
+        } else {
+            self.cfg.free_limit
+        };
+        let mut accounts = self.accounts.lock().unwrap_or_else(|e| e.into_inner());
+        if accounts.len() > 4096 {
+            accounts.retain(|_, account| Arc::strong_count(account) > 1);
+        }
+        let account = accounts
+            .entry(user_id.to_string())
+            .or_insert_with(|| Account::new(self.cfg.data_dir.join("users").join(user_id)))
+            .clone();
+        account.set_limit(limit);
+        account
+    }
+
+    /// The main brain of an account, opened lazily and cached.
     pub fn brain(&self, user_id: &str) -> Result<Arc<Index>> {
         if !login::valid_user_id(user_id) {
             bail!("id de usuario no válido");
         }
+        let root = self.brain_root(user_id, spaces::MAIN);
+        let account = self.account(user_id);
+        let daily = self.cfg.daily_dir.clone();
+        self.cached_index(format!("u:{user_id}"), move || {
+            Vault::new(root, daily, account)
+        })
+    }
+
+    /// One index per brain or share view, cached with a size limit and expiry.
+    pub fn cached_index(
+        &self,
+        key: String,
+        make: impl FnOnce() -> Result<Vault>,
+    ) -> Result<Arc<Index>> {
         let now = auth::now();
         let mut brains = self
             .brains
             .lock()
             .map_err(|_| anyhow!("cerebros bloqueados"))?;
         brains.retain(|_, entry| now.saturating_sub(entry.last_used) <= self.cfg.brain_ttl);
-        if let Some(entry) = brains.get_mut(user_id) {
+        if let Some(entry) = brains.get_mut(&key) {
             entry.last_used = now;
             return Ok(entry.index.clone());
         }
@@ -71,21 +119,16 @@ impl AppState {
             }
         }
         // Opening scans the vault and starts the watcher; holding the lock here
-        // avoids two concurrent requests creating two indexes for the same user.
-        let vault = Vault::new(self.user_vault(user_id), self.cfg.daily_dir.clone())?;
-        let index = Index::open(vault)?;
+        // avoids two concurrent requests creating two indexes for the same brain.
+        let index = Index::open(make()?)?;
         brains.insert(
-            user_id.to_string(),
+            key,
             BrainEntry {
                 index: index.clone(),
                 last_used: now,
             },
         );
         Ok(index)
-    }
-
-    pub fn user_vault(&self, user_id: &str) -> PathBuf {
-        self.cfg.data_dir.join("users").join(user_id).join("vault")
     }
 }
 
@@ -173,9 +216,8 @@ async fn main() -> Result<()> {
                     }
                 }
             };
-            let index = state.brain(&user_id)?;
             tracing::info!("MCP stdio sobre el cerebro de {user_id}");
-            mcp::run_stdio(index).await
+            mcp::run_stdio(state, user_id).await
         }
         Command::Init => {
             let (users, tokens) = state.db.stats()?;
@@ -220,6 +262,10 @@ fn build_state(cli: Cli) -> Result<Arc<AppState>> {
     std::fs::create_dir_all(&cfg.data_dir)?;
     let db = Db::open(&cfg.data_dir.join("serlink.db"))?;
     let login = LoginClient::new(&cfg.login_url)?;
+    let plus = PlusClient::new(&cfg.tbc_url, config::non_empty("SERLINK_TBC_KEY"))?;
+    if !plus.enabled() {
+        tracing::info!("sin SERLINK_TBC_KEY: todas las cuentas son gratuitas");
+    }
     let (users, tokens) = db.stats()?;
     tracing::info!(
         "datos: {} · {} cuentas · {} tokens · login {}",
@@ -238,7 +284,11 @@ fn build_state(cli: Cli) -> Result<Arc<AppState>> {
         cfg,
         db,
         login,
+        plus,
         brains: Mutex::new(HashMap::new()),
+        accounts: Mutex::new(HashMap::new()),
+        connects: Mutex::new(HashMap::new()),
+        constellations: Mutex::new(HashMap::new()),
     }))
 }
 
@@ -253,6 +303,12 @@ async fn serve(state: Arc<AppState>) -> Result<()> {
             get(api::tokens_list).post(api::tokens_create),
         )
         .route("/api/tokens/{id}", delete(api::tokens_delete))
+        .route("/api/connect", post(connect::start))
+        .route("/api/connect/token", post(connect::claim))
+        .route(
+            "/api/connect/{code}",
+            get(connect::show).post(connect::answer),
+        )
         .route("/api/list", get(api::list))
         .route("/api/create", post(api::create_note))
         .route("/api/rename", post(api::rename_note))
@@ -270,7 +326,42 @@ async fn serve(state: Arc<AppState>) -> Result<()> {
         .route("/api/stats", get(api::stats))
         .route("/api/recent", get(api::recent))
         .route("/api/daily", post(api::daily))
-        .route("/api/files/{*path}", get(api::file))
+        .route(
+            "/api/files/{*path}",
+            get(api::file).put(api::put_file).delete(api::delete_file),
+        )
+        .route("/api/sync", get(api::sync_manifest))
+        .route("/api/space", get(share_api::space))
+        .route("/api/spaces", get(share_api::spaces))
+        .route("/api/brains", post(share_api::create_brain))
+        .route(
+            "/api/brains/{id}",
+            patch(share_api::rename_brain).delete(share_api::delete_brain),
+        )
+        .route("/api/shares", post(share_api::create_share))
+        .route(
+            "/api/shares/{id}",
+            get(share_api::share_people)
+                .patch(share_api::update_share)
+                .delete(share_api::delete_share),
+        )
+        .route("/api/shares/{id}/invites", post(share_api::create_invite))
+        .route(
+            "/api/shares/{id}/invites/{invite}",
+            delete(share_api::delete_invite),
+        )
+        .route(
+            "/api/shares/{id}/members/{member}",
+            delete(share_api::remove_member),
+        )
+        .route(
+            "/api/invites/{code}",
+            get(share_api::invite_preview).post(share_api::accept_invite),
+        )
+        .route("/api/bridges", post(share_api::create_bridge))
+        .route("/api/bridges/{id}", delete(share_api::delete_bridge))
+        .route("/api/profile", put(share_api::update_profile))
+        .route("/c/{file}", get(api::constellation))
         .route("/mcp", post(mcp::http_handler).get(mcp::http_info))
         .fallback(api::static_files)
         .layer(middleware::from_fn_with_state(

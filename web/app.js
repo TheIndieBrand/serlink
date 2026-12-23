@@ -1,5 +1,7 @@
 import { GraphView } from "./graph.js";
 import { assignHues, hueFor, paintSky, topFolder } from "./atlas.js";
+import { CONNECT, handleConnect } from "./connect.js";
+import { BRAIN, brainUrl, handleInvite, loadSpaces, ownBrain, renderBridges, scoped, setupSpaces } from "./spaces.js";
 
 paintSky();
 
@@ -12,6 +14,11 @@ function stored(key, fallback = "") {
   } catch {
     return fallback;
   }
+}
+
+function lastKey() {
+  const brain = new URLSearchParams(location.search).get("brain");
+  return brain && brain !== "main" ? `serlink:last:${brain}` : "serlink:last";
 }
 
 function storedCollapsed() {
@@ -35,7 +42,11 @@ const state = {
   dirty: false,
   saving: false,
   savedAt: 0,
-  lastNote: stored("serlink:last"),
+  lastNote: stored(lastKey()),
+  /** What is open: from /api/space. */
+  space: null,
+  /** Visiting a public share without an account. */
+  guest: false,
   inspectorOpen: stored("serlink:inspector", "1") !== "0",
   collapsed: storedCollapsed(),
 };
@@ -140,7 +151,7 @@ async function api(path, options = {}) {
   const { method = "GET", body, signal } = options;
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetch(path, {
+  const response = await fetch(scoped(path), {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -157,7 +168,7 @@ async function api(path, options = {}) {
     }
   }
   if (response.status === 401 && path !== "/api/me") {
-    showLogin();
+    if (!state.guest) showLogin();
     throw new ApiError(data?.error || "sesión caducada", 401);
   }
   if (!response.ok) {
@@ -214,6 +225,14 @@ function cacheElements() {
   el.userChip = $("#user-chip");
   el.userAvatar = $("#user-avatar");
   el.userName = $("#user-name");
+  el.userPlus = $("#user-plus");
+  el.storage = $("#storage");
+  el.storageBar = $("#storage-bar");
+  el.storageText = $("#storage-text");
+  el.storageBtn = $("#storage-btn");
+  el.storagePop = $("#storage-pop");
+  el.btnPlus = $("#btn-plus");
+  el.planModal = $("#plan-modal");
   el.tokensModal = $("#tokens-modal");
   el.tokenForm = $("#token-form");
   el.tokenName = $("#token-name");
@@ -265,6 +284,12 @@ async function checkAuth() {
     if (response.status === 401) {
       const data = await response.json().catch(() => ({}));
       if (data.login_url) setLoginLinks(data.login_url);
+      if (BRAIN.startsWith("s")) {
+        state.guest = true;
+        state.me = { authenticated: false, login_url: data.login_url };
+        await enterApp();
+        return;
+      }
       showLogin();
       el.loading.classList.add("hidden");
       return;
@@ -300,7 +325,8 @@ function setLoginLinks(loginUrl) {
 }
 
 function loginHref(loginUrl) {
-  const redirect = `${location.origin}/`;
+  // Come back to the same brain or invitation after signing in.
+  const redirect = `${location.origin}/${location.search}`;
   return `${loginUrl}?redirect=${encodeURIComponent(redirect)}`;
 }
 
@@ -320,8 +346,52 @@ async function enterApp() {
     }
   }
   document.title = `${user?.name || "SerLink"} · tu cerebro`;
-  await refreshSidebar();
+  try {
+    state.space = await api("/api/space");
+  } catch (error) {
+    if (state.guest) {
+      showLogin();
+      toast("Esto ya no está publicado o el enlace no es correcto", "error", 7000);
+      return;
+    }
+    if (BRAIN !== "main") {
+      toast(`${error.message}. Te llevo a tu cerebro.`, "error", 5000);
+      setTimeout(() => (location.href = "/"), 1600);
+      return;
+    }
+    state.space = { ref: "main", name: "Principal", role: "owner", writable: true, kind: "brain", brain: "main" };
+  }
+  applyAccess();
+  await Promise.all([refreshSidebar(), loadSpaces()]);
   await route();
+  if (!state.guest && !(await handleConnect({ api, el, escapeHtml, closeModal, toast }))) await handleInvite();
+}
+
+/** Read-only places (a share you can only read, a public page, an extra brain
+ *  without Plus) hide what would change notes. */
+function applyAccess() {
+  const space = state.space || {};
+  const readonly = !space.writable;
+  state.readonly = readonly;
+  document.body.classList.toggle("readonly", readonly);
+  document.body.classList.toggle("guest", state.guest);
+  document.body.classList.toggle("in-share", space.kind !== "brain" || space.role !== "owner");
+  document.body.classList.toggle("single-note", space.kind === "note");
+  el.editor.readOnly = readonly;
+  $("#btn-share").hidden = !ownBrain();
+  if (state.guest) {
+    el.userName.textContent = "Entrar";
+    el.userChip.title = "";
+    $("#guest-login").href = loginHref(state.me?.login_url || "");
+    document.title = `${space.name} · SerLink`;
+  }
+  setViewMode(state.viewMode, { silent: true });
+}
+
+function blockedWrite() {
+  if (!state.readonly) return false;
+  toast(state.guest ? "Esto es de solo lectura" : "Aquí solo puedes leer", "info");
+  return true;
 }
 
 function showLogin() {
@@ -329,12 +399,218 @@ function showLogin() {
   el.loading.classList.add("hidden");
   el.login.classList.remove("hidden");
   document.title = "SerLink · tu segundo cerebro, y el de tu IA";
+  if (CONNECT) toast("Inicia sesión para decidir si das acceso", "info", 12000);
   import("./home.js").then((home) => home.mountHome(el.login)).catch(() => {});
 }
 
 /* ------------------------------------------------------------------ */
 /* Sidebar                                                              */
 /* ------------------------------------------------------------------ */
+function formatStorage(bytes) {
+  const units = [[1024 ** 3, "GB"], [1024 ** 2, "MB"], [1024, "KB"]];
+  const [size, unit] = units.find(([min]) => bytes >= min) || [1, "B"];
+  const value = bytes / size;
+  return `${value.toLocaleString("es", { maximumFractionDigits: value < 10 ? 1 : 0 })} ${unit}`;
+}
+
+// Storage bar, Plus label and the ways into the plan panel.
+function renderStorage() {
+  const { used_bytes: used = 0, limit_bytes: limit = 0, plus, subscribe_url: url } = state.stats || {};
+  el.userPlus.hidden = !plus;
+  el.btnPlus.hidden = !url;
+  $("#plus-row-size").textContent = url ? `${formatStorage(state.stats.plus_limit_bytes)} de espacio` : "";
+  el.storage.hidden = !limit || !ownBrain();
+  if (!limit || !ownBrain()) return;
+  const percent = Math.min(100, (used / limit) * 100);
+  el.storageBar.firstElementChild.style.width = `${used ? Math.max(2, percent) : 0}%`;
+  el.storageText.textContent = `${formatStorage(used)} de ${formatStorage(limit)}`;
+  el.storage.classList.toggle("high", percent >= 80 && percent < 98);
+  el.storage.classList.toggle("full", percent >= 98);
+}
+
+// What takes up the space: one entry per top folder, plus files that are not notes.
+function storageGroups() {
+  const folders = new Map();
+  let inNotes = 0;
+  state.notes.forEach((note) => {
+    const top = topFolder(note.path);
+    folders.set(top, (folders.get(top) || 0) + note.size);
+    inNotes += note.size;
+  });
+  const groups = [...folders]
+    .map(([folder, size]) => ({
+      name: folder || "Sin carpeta",
+      hash: folder ? `#/folder/${encodePath(folder)}` : "",
+      hue: hueFor(folder),
+      size,
+    }))
+    .sort((a, b) => b.size - a.size);
+  if (groups.length > 6) {
+    const rest = groups.splice(5);
+    groups.push({ name: `Otras ${rest.length} carpetas`, size: rest.reduce((sum, g) => sum + g.size, 0) });
+  }
+  const other = (state.stats?.used_bytes || 0) - inNotes;
+  if (other > 0) groups.push({ name: "Adjuntos y otros archivos", size: other });
+  return groups.sort((a, b) => b.size - a.size);
+}
+
+function storageItem({ name, hash, hue, size }, dot = true) {
+  const row = document.createElement(hash ? "a" : "div");
+  row.className = "storage-item";
+  if (hash) row.href = hash;
+  if (hue) row.style.setProperty("--hue", hue);
+  if (dot) row.append(document.createElement("i"));
+  const label = document.createElement("span");
+  label.textContent = name;
+  label.title = name;
+  const amount = document.createElement("b");
+  amount.textContent = formatStorage(size);
+  row.append(label, amount);
+  return row;
+}
+
+function renderStoragePop() {
+  const { used_bytes: used = 0, limit_bytes: limit = 0, subscribe_url: url } = state.stats || {};
+  const text = (tag, className, content) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = content;
+    return node;
+  };
+  const groups = storageGroups();
+  const split = text("div", "storage-split", "");
+  split.setAttribute("aria-hidden", "true");
+  groups.forEach((group) => {
+    const part = document.createElement("span");
+    part.style.flexGrow = group.size;
+    if (group.hue) part.style.setProperty("--hue", group.hue);
+    split.append(part);
+  });
+  const nodes = [
+    text("p", "storage-total", `${formatStorage(used)} usados de ${formatStorage(limit)}`),
+    text("p", "storage-left", used < limit ? `Te quedan ${formatStorage(limit - used)}` : "No te queda espacio"),
+  ];
+  if (groups.length) nodes.push(split, ...groups.map((group) => storageItem(group)));
+  const largest = [...state.notes].sort((a, b) => b.size - a.size).slice(0, 3);
+  if (largest.length) {
+    nodes.push(text("h3", "", "Notas más grandes"));
+    largest.forEach((note) => {
+      nodes.push(storageItem({ name: note.title, hash: `#/note/${encodePath(note.path)}`, size: note.size }, false));
+    });
+  }
+  if (url) {
+    const button = text("button", "btn primary", "Hazte Plus");
+    button.type = "button";
+    button.addEventListener("click", () => { toggleStorage(false); openPlan(); });
+    nodes.push(button);
+  }
+  el.storagePop.replaceChildren(...nodes);
+}
+
+// Open on hover; a click keeps it open until clicking elsewhere or Escape.
+let storagePinned = false;
+let storageTimer = null;
+
+function toggleStorage(open, pinned = false) {
+  clearTimeout(storageTimer);
+  storagePinned = open && pinned;
+  if (open && el.storagePop.hidden) renderStoragePop();
+  el.storagePop.hidden = !open;
+  el.storageBtn.setAttribute("aria-expanded", String(open));
+}
+
+function setupStorage() {
+  el.storageBtn.addEventListener("click", () => {
+    const close = storagePinned;
+    toggleStorage(!close, !close);
+  });
+  el.storage.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(storageTimer);
+    if (el.storagePop.hidden) storageTimer = setTimeout(() => toggleStorage(true), 120);
+  });
+  el.storage.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "mouse" || storagePinned) return;
+    clearTimeout(storageTimer);
+    storageTimer = setTimeout(() => toggleStorage(false), 220);
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!el.storagePop.hidden && !el.storage.contains(event.target)) toggleStorage(false);
+  });
+  el.storagePop.addEventListener("click", (event) => {
+    if (event.target.closest("a")) toggleStorage(false);
+  });
+}
+
+/* Plan panel: what Plus gives and the way to the payment page. */
+const PROFILE_URL = "https://theindiebrand.es/perfil/";
+let planOpener = null;
+let planChecks = 0;
+let planTimer = null;
+
+function renderPlan() {
+  const { plus, subscribe_url: url, free_limit_bytes: free, plus_limit_bytes: max } = state.stats || {};
+  const size = (bytes) => (bytes ? formatStorage(bytes) : "Sin límite");
+  el.planModal.firstElementChild.classList.toggle("has-plus", Boolean(plus));
+  $("#plan-title").textContent = plus ? "Tienes Plus" : "Hazte Plus";
+  $("#plan-lead").textContent = plus
+    ? "Gracias por apoyar SerLink."
+    : "Más espacio, más cerebros y gente con quien compartirlos.";
+  $("#plan-free").textContent = size(free);
+  $("#plan-plus").textContent = size(max);
+  $("#plan-facts").hidden = Boolean(plus);
+  $("#plan-wait").hidden = Boolean(plus) || !planChecks;
+  $("#btn-plan-cancel").textContent = plus ? "Cerrar" : "Ahora no";
+  const link = $("#plan-go");
+  link.textContent = plus ? "Gestionar suscripción" : "Ir a pagar";
+  link.href = plus ? PROFILE_URL : url || PROFILE_URL;
+}
+
+function openPlan() {
+  planOpener = document.activeElement;
+  renderPlan();
+  closeSidebar();
+  el.planModal.classList.remove("hidden");
+  $("#plan-go").focus();
+}
+
+function closePlan() {
+  el.planModal.classList.add("hidden");
+  if (planOpener?.isConnected && planOpener.offsetParent) planOpener.focus();
+}
+
+// The server trusts a "no" for a minute, so keep asking for a while after paying.
+async function checkPlan() {
+  clearTimeout(planTimer);
+  if (!planChecks || document.hidden) return;
+  await refreshSidebar();
+  if (state.stats?.plus) {
+    planChecks = 0;
+    renderPlan();
+    toast("Ya tienes Plus", "ok");
+    return;
+  }
+  planChecks -= 1;
+  if (planChecks) planTimer = setTimeout(checkPlan, 20000);
+  else renderPlan();
+}
+
+function setupPlan() {
+  el.btnPlus.addEventListener("click", openPlan);
+  el.userPlus.addEventListener("click", openPlan);
+  $("#btn-plan-close").addEventListener("click", closePlan);
+  $("#btn-plan-cancel").addEventListener("click", closePlan);
+  el.planModal.addEventListener("click", (event) => {
+    if (event.target === el.planModal) closePlan();
+  });
+  $("#plan-go").addEventListener("click", () => {
+    if (state.stats?.plus) return;
+    planChecks = 15;
+    renderPlan();
+  });
+  document.addEventListener("visibilitychange", checkPlan);
+}
+
 async function refreshSidebar() {
   try {
     const [list, tags, stats] = await Promise.all([
@@ -347,6 +623,7 @@ async function refreshSidebar() {
     assignHues([...new Set(state.notes.map((note) => topFolder(note.path)))]);
     state.tags = tags.tags || [];
     state.stats = stats;
+    renderStorage();
     renderTree();
     el.notesCount.textContent = state.notes.length;
   } catch (error) {
@@ -433,18 +710,20 @@ async function openNote(path, options = {}) {
     state.dirty = false;
     state.savedAt = Number(data.note.mtime) || 0;
     state.lastNote = data.note.path;
-    localStorage.setItem("serlink:last", data.note.path);
+    localStorage.setItem(lastKey(), data.note.path);
     destroyGraph();
     el.custom.classList.add("hidden");
     el.custom.replaceChildren();
     el.editorWrap.classList.remove("hidden");
-    el.editor.value = data.note.content;
+    const draft = unsaved.get(data.note.path);
+    el.editor.value = draft ?? data.note.content;
     el.editor.scrollTop = 0;
     el.preview.innerHTML = data.html;
     el.preview.scrollTop = 0;
     el.actions.classList.add("can-edit");
     updateCrumbs(data.note.path);
     updateInspector(data);
+    if (draft !== undefined) setDirty();
     updateStatus();
     markActiveNote();
     if (window.innerWidth <= 900) state.inspectorOpen = false;
@@ -562,8 +841,10 @@ function updateInspector(data) {
     el.noteMeta.replaceChildren();
     el.backlinksCount.textContent = "";
     el.outlinksCount.textContent = "";
+    renderBridges(null);
     return;
   }
+  renderBridges(data.note.path);
   const note = data.note;
   const backlinks = data.backlinks || [];
   const links = data.links || [];
@@ -643,7 +924,7 @@ function updateStatus() {
     el.statusSave.textContent = "guardando…";
     el.statusSave.className = "status-save saving";
   } else if (state.dirty) {
-    el.statusSave.textContent = "sin guardar";
+    el.statusSave.textContent = state.full ? "sin espacio" : "sin guardar";
     el.statusSave.className = "status-save dirty";
   } else if (state.savedAt) {
     el.statusSave.textContent = "guardado";
@@ -663,6 +944,9 @@ function setDirty() {
   updateSuggest();
 }
 
+// Text that did not fit in the account, by note path, so changing note keeps it.
+const unsaved = new Map();
+
 async function saveNow() {
   if (!state.current || !state.dirty || state.saving) return false;
   clearTimeout(saveTimer);
@@ -671,10 +955,20 @@ async function saveNow() {
   state.saving = true;
   updateStatus();
   try {
+    const base = state.current.note.hash;
     const data = await api(`/api/notes/${encodePath(path)}`, {
       method: "PUT",
-      body: { content },
+      body: state.forceSave ? { content } : { content, base },
     });
+    state.forceSave = false;
+    state.full = false;
+    unsaved.delete(path);
+    if (state.stats) {
+      const previous = state.notes.find((note) => note.path === data.note.path);
+      state.stats.used_bytes += data.note.size - (previous?.size || 0);
+      if (previous) previous.size = data.note.size;
+      renderStorage();
+    }
     if (state.current?.note.path === path) {
       const previousTitle = state.current.note.title;
       const previousTags = (state.current.note.tags || []).join(",");
@@ -691,16 +985,52 @@ async function saveNow() {
       markActiveNote();
     }
   } catch (error) {
-    if (error.status !== 401) toast(`No se pudo guardar: ${error.message}`, "error");
+    if (error.status === 409) {
+      // Someone (a person in a shared note, or an AI) saved it meanwhile.
+      unsaved.set(path, content);
+      state.full = true;
+      resolveConflict(path, content);
+    } else if (error.status === 413) {
+      // Retrying is pointless until there is room: keep the text and say so once.
+      unsaved.set(path, content);
+      if (!state.full) toast(`No se pudo guardar: ${error.message}`, "error", 8000);
+      state.full = true;
+    } else if (error.status !== 401) {
+      toast(`No se pudo guardar: ${error.message}`, "error");
+    }
   } finally {
     state.saving = false;
     updateStatus();
-    if (state.dirty) {
+    if (state.dirty && !state.full) {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => saveNow(), 1200);
     }
   }
   return !state.dirty;
+}
+
+async function resolveConflict(path, content) {
+  const mine = await confirmModal({
+    title: "Esta nota ha cambiado",
+    hint: "Alguien (otra persona o tu IA) la guardó mientras la editabas. Puedes quedarte con tu versión o cargar la suya; si cargas la suya, la tuya se copia al portapapeles.",
+    confirm: "Guardar la mía",
+  });
+  state.full = false;
+  if (mine) {
+    state.forceSave = true;
+    state.dirty = true;
+    saveNow();
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(content);
+    toast("Tu versión está en el portapapeles", "info", 6000);
+  } catch {
+    /* nothing to do */
+  }
+  unsaved.delete(path);
+  state.dirty = false;
+  await openNote(path);
 }
 
 async function flushSave() {
@@ -722,6 +1052,8 @@ function scheduleRender(delay = 340) {
 }
 
 async function renderPreview() {
+  // Read-only: the server already sent the rendered note.
+  if (state.readonly) return;
   if (!state.current || state.mode !== "note" || state.viewMode === "edit") return;
   const path = state.current.note.path;
   const content = el.editor.value;
@@ -796,6 +1128,7 @@ function setupBrightness(initial) {
 }
 
 function effectiveViewMode() {
+  if (state.readonly) return "preview";
   return state.viewMode === "split" && narrowQuery.matches ? "preview" : state.viewMode;
 }
 
@@ -1257,7 +1590,12 @@ async function showGraph() {
     const tooltip = $(".graph-tooltip", el.custom);
     const brightness = Number(localStorage.getItem("serlink:graph-brightness")) || 1;
     graphView = new GraphView(canvas, tooltip, data, {
-      onOpen: (id) => go(`/note/${encodePath(id)}`),
+      // Stars from a joined brain are "ref|path": open them in their own brain.
+      onOpen: (id) => {
+        const cut = id.indexOf("|");
+        if (cut > 0 && /^(main|[bs][0-9a-f]{16})$/.test(id.slice(0, cut))) location.href = brainUrl(id.slice(0, cut), id.slice(cut + 1));
+        else go(`/note/${encodePath(id)}`);
+      },
       brightness,
     });
     setupBrightness(brightness);
@@ -1382,6 +1720,7 @@ function go(hash) {
 }
 
 async function createLinkedNote(raw) {
+  if (blockedWrite()) return;
   const clean = raw.split("#")[0].trim();
   if (!clean) {
     await newNote();
@@ -1489,6 +1828,7 @@ function confirmModal(options) {
 }
 
 async function newNote(prefill = "") {
+  if (blockedWrite()) return;
   const value = await promptModal({
     title: "Nueva nota",
     hint: "Puedes crear carpetas escribiendo una ruta: Proyectos/Mi proyecto",
@@ -1551,6 +1891,8 @@ async function deleteCurrent() {
   if (!confirmed) return;
   try {
     await api(`/api/notes/${encodePath(note.path)}`, { method: "DELETE" });
+    unsaved.delete(note.path);
+    state.dirty = false;
     state.current = null;
     await refreshSidebar();
     go("/recent");
@@ -1561,6 +1903,7 @@ async function deleteCurrent() {
 }
 
 async function openDaily() {
+  if (blockedWrite() || document.body.classList.contains("in-share")) return;
   try {
     await flushSave();
     const data = await api("/api/daily", { method: "POST", body: {} });
@@ -1737,10 +2080,11 @@ async function loadTokens() {
   try {
     const data = await api("/api/tokens");
     const tokens = data.tokens || [];
-    el.tokenForm.classList.toggle("hidden", tokens.length > 0);
-    $("#token-note", el.tokensModal).classList.toggle("hidden", tokens.length === 0);
+    const full = tokens.length >= data.limit;
+    el.tokenForm.classList.toggle("hidden", full);
+    $("#token-note", el.tokensModal).classList.toggle("hidden", !full);
     if (!tokens.length) {
-      el.tokenList.innerHTML = `<p class="token-empty">Todavía no hay tokens. Genera uno para conectar una IA.</p>`;
+      el.tokenList.innerHTML = `<p class="token-empty">Todavía no hay tokens. Pídele a tu IA que se conecte o genera uno.</p>`;
       return;
     }
     el.tokenList.innerHTML = tokens
@@ -1828,6 +2172,9 @@ function closeSidebar() {
 function bindEvents() {
   $("#btn-logout").addEventListener("click", logout);
   $("#btn-tokens").addEventListener("click", openTokens);
+  setupStorage();
+  setupPlan();
+  setupSpaces({ $, api, toast, escapeHtml, promptModal, confirmModal, closeModal, openPlan, state, el });
   el.userAvatar.addEventListener("error", () => {
     el.userAvatar.hidden = true;
   });
@@ -2102,6 +2449,10 @@ function bindEvents() {
         closeModal(null);
       } else if (!el.tokensModal.classList.contains("hidden")) {
         closeTokens();
+      } else if (!el.planModal.classList.contains("hidden")) {
+        closePlan();
+      } else if (!el.storagePop.hidden) {
+        toggleStorage(false);
       } else if (!el.suggest.classList.contains("hidden")) {
         hideSuggest();
       } else if (!el.searchResults.classList.contains("hidden")) {
@@ -2147,7 +2498,7 @@ function bindEvents() {
     }
   });
   window.addEventListener("beforeunload", (event) => {
-    if (state.dirty) {
+    if (state.dirty || unsaved.size) {
       event.preventDefault();
       event.returnValue = "";
     }

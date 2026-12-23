@@ -79,6 +79,16 @@ El mock solo tiene que responder `GET /me` con `{ "id": "...", "name": "...", "a
 - La base de datos SQLite solo guarda cuentas, metadatos mínimos y tokens; las notas siguen siendo archivos.
 - Los índices de los cerebros se mantienen en memoria con límite (`SERLINK_MAX_BRAINS`) y caducidad por inactividad (`SERLINK_BRAIN_TTL`).
 
+### Varios cerebros y compartir (Plus)
+
+- Cada cuenta tiene su cerebro principal y, con Plus, hasta 20 más (`data/users/{id}/brains/{b…}/vault`). El espacio se cuenta por cuenta, sumando todos.
+- Se puede compartir un cerebro entero, una carpeta o una sola nota: en público (cualquiera con el enlace `/?brain=s…` lo lee sin cuenta), por invitación (enlace de un solo uso que caduca en 7 días, para leer o editar) o las dos cosas.
+- Quien abre una parte compartida solo ve esa parte: los enlaces a notas de fuera se muestran como texto y los adjuntos de fuera no se sirven.
+- Una nota puede unir su cerebro con otro: en el grafo aparecen los dos.
+- Una IA (token o MCP) no escribe en algo público salvo que quien lo publicó lo permita. Publicar, invitar y unir solo se hace desde la web.
+- Si Plus caduca no se borra nada: lo compartido se pausa y los cerebros extra quedan en solo lectura hasta renovar.
+- `/{nombre}` o `/{id}` enseña la constelación de la cuenta (una imagen sin texto de las notas, `/c/{id}.png`) a quien pegue el enlace en Discord o en un chat, y redirige a la portada o al cerebro público. Se puede apagar.
+
 ## El vault
 
 Todo es Markdown. Puedes abrir la carpeta con Obsidian, Vim, VS Code o `git`, y SerLink lo respetará.
@@ -208,7 +218,7 @@ Si solo hay una cuenta en la base de datos, `--user` es opcional. Si hay varias,
 
 ### Tokens de API
 
-Los tokens se crean desde la web, en **Tokens** (abajo a la izquierda). Solo puede haber **un token activo por cuenta**: se muestra una sola vez, el servidor guarda solo su hash y, para generar otro, hay que borrar el actual. Cada token pertenece a la cuenta que lo creó y solo da acceso a su cerebro.
+Los tokens se crean desde la web, en **Tokens** (abajo a la izquierda). Puede haber hasta 20 por cuenta, uno por cada IA o aplicación, y se borran por separado. Cada uno se muestra una sola vez y el servidor guarda solo su hash. Una IA también puede pedir el suyo: llama a `POST /api/connect`, la persona abre el enlace y pulsa «Permitir», y la IA lo recoge en `POST /api/connect/token`. Si el navegador y la IA están en redes distintas hace falta además un código de 6 cifras, para que nadie consiga acceso mandando un enlace; eso necesita que el proxy envíe `X-Real-IP`. Cada token pertenece a la cuenta que lo creó y solo da acceso a su cerebro.
 
 En la API y en MCP por HTTP se envían así:
 
@@ -264,7 +274,11 @@ La misma API que usa la interfaz, útil para scripts:
 | `GET` | `/agent.txt` | Guía pública en texto plano para agentes (alias `/llms.txt`) |
 | `GET` | `/api/tokens` | Tokens de la cuenta (sin el secreto) |
 | `POST` | `/api/tokens` | Crear token `{ "name": "..." }`; devuelve el secreto una vez |
-| `DELETE` | `/api/tokens/{id}` | Revocar un token de la cuenta |
+| `DELETE` | `/api/tokens/{id}` | Revocar un token de la cuenta (solo sesión web) |
+| `DELETE` | `/api/tokens/current` | Revocar el propio token con el que se llama |
+| `POST` | `/api/connect` | Una IA o aplicación pide acceso (sin token) |
+| `GET`/`POST` | `/api/connect/{código}` | Ver la petición y permitirla o no (solo sesión web) |
+| `POST` | `/api/connect/token` | Recoger el token cuando se ha permitido |
 | `POST` | `/api/logout` | Devuelve la URL para cerrar sesión en el login |
 | `GET` | `/api/list` | Lista de notas |
 | `GET` | `/api/notes/{ruta}` | Nota + HTML + backlinks + enlaces |
@@ -298,6 +312,11 @@ Todas las variables se pueden pasar por entorno o como flags (`--data-dir`, `--b
 | `SERLINK_NAME` | `SerLink` | Nombre visible de la instancia |
 | `SERLINK_MAX_BRAINS` | `32` | Índices de cerebros en memoria a la vez |
 | `SERLINK_BRAIN_TTL` | `3600` | Segundos de inactividad antes de descargar un índice |
+| `SERLINK_FREE_MB` | `50` | Espacio por cuenta gratuita en MB; `0` lo deja sin límite |
+| `SERLINK_PLUS_MB` | `1024` | Espacio por cuenta Plus en MB |
+| `SERLINK_TBC_KEY` | — | Clave `tibk_…` de la [API de TBC](https://theindiebrand.es/docs/), para saber quién tiene Plus. Sin ella todas las cuentas son gratuitas |
+| `SERLINK_PLUS_PLAN` | — | Id del plan; con él, la barra de espacio enlaza a la página de suscripción |
+| `SERLINK_TBC_URL` | `https://theindiebrand.es/api/tbc` | Dirección de la API de TBC |
 | `RUST_LOG` | `info` | Nivel de logs (`info,tower_http=warn`) |
 
 La validación de sesión se cachea en memoria 60 segundos (y los rechazos 15 segundos). Si el servidor de login no responde, SerLink **falla cerrado**: devuelve `503` en vez de dejar pasar la petición.
@@ -380,7 +399,8 @@ Para una copia incremental, restic o un repositorio git privado por cerebro func
 - Las rutas se validan para impedir `..`, archivos ocultos y enlaces simbólicos fuera del cerebro.
 - Las escrituras son atómicas (archivo temporal + rename).
 - **Fase 1 sin cifrado**: las notas están en claro en el disco. Protege el servidor, limita el acceso SSH y haz copias de seguridad cifradas si hacen falta.
-- No hay compartición selectiva entre cuentas: el aislamiento es total por cuenta.
+- Lo compartido se resuelve en el servidor en cada petición (nada se cachea en el cliente): un permiso retirado deja de valer al instante.
+- El Markdown se sanea con `ammonia` y `/api/files` se sirve con `Content-Security-Policy: sandbox` y sin tipos ejecutables, porque ahora otras personas pueden leer tus notas.
 
 ## Desarrollo
 
@@ -403,11 +423,10 @@ Para pruebas de integración locales, un mock de `/me` es suficiente (ver «Desa
 ## Límites conocidos
 
 - Sin cifrado de contenido todavía (fase 2 pendiente).
-- Sin compartición de notas entre cuentas ni permisos por nota.
 - Renombrar o mover una nota no actualiza los enlaces que apuntan a ella.
 - Sin edición colaborativa en tiempo real ni historial de versiones propio (usa git).
 - El índice y la búsqueda viven en memoria: sobrado para decenas de miles de notas por cuenta, no para millones.
-- No hay límite de cuota por cuenta; conviene vigilar el disco del servidor.
+- El espacio por cuenta se limita con `SERLINK_FREE_MB` y `SERLINK_PLUS_MB`; aun así, conviene vigilar el disco del servidor.
 - No hay aplicación móvil nativa; la web es responsive y se puede añadir a la pantalla de inicio desde el navegador.
 - El protocolo MCP HTTP es JSON-RPC sin streaming (no SSE).
 

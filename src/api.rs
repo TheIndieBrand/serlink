@@ -2,6 +2,8 @@ use crate::auth::{self, Identity};
 use crate::index::Index;
 use crate::login;
 use crate::markdown;
+use crate::spaces::{Access, Role};
+use crate::vault::{Conflict, QuotaExceeded};
 use crate::{AppState, VERSION};
 use axum::{
     Extension, Json,
@@ -22,7 +24,7 @@ static WEB: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/web");
 #[derive(Debug)]
 pub struct ApiError {
     status: StatusCode,
-    message: String,
+    pub message: String,
 }
 
 impl ApiError {
@@ -60,19 +62,30 @@ impl IntoResponse for ApiError {
     }
 }
 
-type ApiResult = Result<Json<Value>, ApiError>;
+pub type ApiResult = Result<Json<Value>, ApiError>;
 
-fn brain(state: &AppState, identity: &Identity) -> Result<Arc<Index>, ApiError> {
-    state.brain(&identity.user_id).map_err(ApiError::internal)
+/// The brain (or shared part) this request is about, with what the caller may do.
+pub async fn access(state: &AppState, identity: &Identity) -> Result<Access, ApiError> {
+    state.open(identity, &identity.brain).await
 }
 
-/// Creating or revoking tokens requires a real browser session, so a leaked
-/// API token cannot mint replacements for itself.
-fn require_web_session(identity: &Identity) -> Result<(), ApiError> {
-    if identity.is_token() {
+pub fn write_error(error: anyhow::Error) -> ApiError {
+    if error.is::<QuotaExceeded>() {
+        return ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, error.to_string());
+    }
+    if error.is::<Conflict>() {
+        return ApiError::conflict(error.to_string());
+    }
+    ApiError::bad_request(error)
+}
+
+/// Creating or revoking tokens, publishing or inviting requires a real browser
+/// session, so a leaked API token (or an AI) cannot do it.
+pub fn require_web_session(identity: &Identity) -> Result<(), ApiError> {
+    if identity.is_token() || identity.is_anonymous() {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
-            "gestiona los tokens desde la web, no con un token de API",
+            "esto solo se puede hacer desde la web",
         ));
     }
     Ok(())
@@ -93,16 +106,13 @@ fn note_json(index: &Index, rel: &str) -> Result<Value, ApiError> {
             "aliases": note.aliases,
             "mtime": note.mtime,
             "size": note.size,
+            "hash": note.hash,
             "content": note.content,
         },
         "html": html,
         "backlinks": backlinks,
         "links": note.resolved,
     }))
-}
-
-fn refresh_next(index: &Index, rel: &str) {
-    index.refresh_note(rel);
 }
 
 pub async fn me(
@@ -142,6 +152,13 @@ pub async fn me(
         "login"
     });
     body["token_id"] = json!(identity.token_id);
+    if !identity.is_token() {
+        body["user"]["handle"] = json!(crate::share_api::ensure_handle(
+            &state,
+            &identity.user_id,
+            &identity.name
+        ));
+    }
     Json(body).into_response()
 }
 
@@ -168,7 +185,7 @@ pub async fn agent_txt(State(state): State<Arc<AppState>>, headers: HeaderMap) -
     response
 }
 
-fn public_base(state: &AppState, headers: &HeaderMap) -> String {
+pub fn public_base(state: &AppState, headers: &HeaderMap) -> String {
     if let Some(base) = &state.cfg.public_url {
         return base.clone();
     }
@@ -213,7 +230,7 @@ pub async fn tokens_list(
     Ok(Json(json!({
         "tokens": tokens,
         "current": identity.token_id,
-        "limit": 1,
+        "limit": MAX_TOKENS,
     })))
 }
 
@@ -223,42 +240,9 @@ pub async fn tokens_create(
     Json(body): Json<TokenBody>,
 ) -> ApiResult {
     require_web_session(&identity)?;
-    let count = state
-        .db
-        .count_tokens(&identity.user_id)
-        .map_err(ApiError::internal)?;
-    if count >= 1 {
-        return Err(ApiError::conflict(
-            "ya tienes un token activo; bórralo antes de crear otro",
-        ));
-    }
-    let name = body
-        .name
-        .unwrap_or_default()
-        .trim()
-        .chars()
-        .take(60)
-        .collect::<String>();
-    let name = if name.is_empty() {
-        "token".to_string()
-    } else {
-        name
-    };
-    let plain = format!("slk_{}", auth::random_token());
-    let hash = login::sha256_hex(&plain);
-    let prefix: String = plain.chars().take(12).collect();
-    let id = auth::random_hex(8);
-    let row = state
-        .db
-        .create_token(
-            &id,
-            &identity.user_id,
-            &name,
-            &hash,
-            &prefix,
-            auth::now() as i64,
-        )
-        .map_err(ApiError::internal)?;
+    let name = crate::connect::clean_name(&body.name.unwrap_or_default());
+    let name = if name.is_empty() { "token" } else { &name };
+    let (plain, row) = new_token(&state, &identity.user_id, name)?;
     Ok(Json(json!({
         "token": plain,
         "id": row.id,
@@ -268,12 +252,55 @@ pub async fn tokens_create(
     })))
 }
 
+/// Tokens an account can have at once: one per app or AI.
+pub const MAX_TOKENS: i64 = 20;
+
+pub fn check_token_room(state: &AppState, user_id: &str) -> Result<(), ApiError> {
+    if state.db.count_tokens(user_id).map_err(ApiError::internal)? >= MAX_TOKENS {
+        return Err(ApiError::conflict(format!(
+            "ya hay {MAX_TOKENS} tokens; borra alguno que no uses"
+        )));
+    }
+    Ok(())
+}
+
+/// Create a token and return it in clear, the only time it can be seen.
+pub fn new_token(
+    state: &AppState,
+    user_id: &str,
+    name: &str,
+) -> Result<(String, crate::db::TokenRow), ApiError> {
+    check_token_room(state, user_id)?;
+    let plain = format!("slk_{}", auth::random_token());
+    let prefix: String = plain.chars().take(12).collect();
+    let row = state
+        .db
+        .create_token(
+            &auth::random_hex(8),
+            user_id,
+            name,
+            &login::sha256_hex(&plain),
+            &prefix,
+            auth::now() as i64,
+        )
+        .map_err(ApiError::internal)?;
+    Ok((plain, row))
+}
+
+/// From the web, any token of the account. A token can only delete itself
+/// (`current`), so an app can disconnect without leaving it alive.
 pub async fn tokens_delete(
     State(state): State<Arc<AppState>>,
     Extension(identity): Extension<Identity>,
     AxPath(id): AxPath<String>,
 ) -> ApiResult {
-    require_web_session(&identity)?;
+    let id = match identity.token_id.as_deref() {
+        Some(own) if id == "current" || id == own => own.to_string(),
+        _ => {
+            require_web_session(&identity)?;
+            id
+        }
+    };
     let deleted = state
         .db
         .delete_token(&identity.user_id, &id)
@@ -288,8 +315,8 @@ pub async fn list(
     State(state): State<Arc<AppState>>,
     Extension(identity): Extension<Identity>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    Ok(Json(json!({ "notes": index.metas() })))
+    let acc = access(&state, &identity).await?;
+    Ok(Json(json!({ "notes": acc.index.metas() })))
 }
 
 pub async fn get_note(
@@ -297,17 +324,21 @@ pub async fn get_note(
     Extension(identity): Extension<Identity>,
     AxPath(path): AxPath<String>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    let (rel, _) = index
+    let acc = access(&state, &identity).await?;
+    let (rel, _) = acc
+        .index
         .vault
         .note_path(&path)
-        .map_err(ApiError::bad_request)?;
-    Ok(Json(note_json(&index, &rel)?))
+        .map_err(|_| ApiError::not_found("no existe la nota"))?;
+    Ok(Json(note_json(&acc.index, &rel)?))
 }
 
 #[derive(Deserialize)]
 pub struct WriteBody {
     content: String,
+    /// Hash of the note when it was opened: refuse to overwrite newer changes.
+    #[serde(default)]
+    base: Option<String>,
 }
 
 pub async fn put_note(
@@ -319,13 +350,20 @@ pub async fn put_note(
     if body.content.len() > 15 * 1024 * 1024 {
         return Err(ApiError::bad_request("la nota es demasiado grande"));
     }
-    let index = brain(&state, &identity)?;
-    let rel = index
+    let acc = access(&state, &identity).await?;
+    let (rel, _) = acc
+        .index
         .vault
-        .write_note(&path, &body.content)
+        .note_path(&path)
         .map_err(ApiError::bad_request)?;
-    refresh_next(&index, &rel);
-    Ok(Json(note_json(&index, &rel)?))
+    acc.check_write(&state, &identity, &[&rel])?;
+    let rel = acc
+        .index
+        .vault
+        .write_note_if(&rel, &body.content, body.base.as_deref())
+        .map_err(write_error)?;
+    acc.index.refresh_note(&rel);
+    Ok(Json(note_json(&acc.index, &rel)?))
 }
 
 pub async fn delete_note(
@@ -333,15 +371,33 @@ pub async fn delete_note(
     Extension(identity): Extension<Identity>,
     AxPath(path): AxPath<String>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    if !index.vault.exists(&path) {
+    let acc = access(&state, &identity).await?;
+    if !acc.can_delete() {
+        return Err(ApiError::new(
+            StatusCode::FORBIDDEN,
+            "no puedes borrar aquí",
+        ));
+    }
+    if !acc.index.vault.exists(&path) {
         return Err(ApiError::not_found("no existe la nota"));
     }
-    let rel = index
+    let (rel, _) = acc
+        .index
         .vault
-        .delete_note(&path)
+        .note_path(&path)
         .map_err(ApiError::bad_request)?;
-    refresh_next(&index, &rel);
+    if acc.writable {
+        acc.check_write(&state, &identity, &[&rel])?;
+    }
+    let rel = acc
+        .index
+        .vault
+        .delete_note(&rel)
+        .map_err(ApiError::bad_request)?;
+    acc.index.refresh_note(&rel);
+    let _ = state
+        .db
+        .move_paths(&acc.owner_id, &acc.brain_id, &acc.full_path(&rel), None);
     Ok(Json(json!({ "ok": true, "path": rel })))
 }
 
@@ -357,11 +413,13 @@ pub async fn create_note(
     Extension(identity): Extension<Identity>,
     Json(body): Json<CreateBody>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    let (rel, path) = index
+    let acc = access(&state, &identity).await?;
+    let (rel, path) = acc
+        .index
         .vault
         .note_path(&body.path)
         .map_err(ApiError::bad_request)?;
+    acc.check_write(&state, &identity, &[&rel])?;
     if path.exists() {
         return Err(ApiError::conflict(format!("ya existe una nota en {rel}")));
     }
@@ -372,12 +430,13 @@ pub async fn create_note(
         .trim_end_matches(".md")
         .to_string();
     let content = body.content.unwrap_or_else(|| format!("# {title}\n\n"));
-    let rel = index
+    let rel = acc
+        .index
         .vault
         .create_note(&rel, &content)
-        .map_err(ApiError::bad_request)?;
-    refresh_next(&index, &rel);
-    let mut detail = note_json(&index, &rel)?;
+        .map_err(write_error)?;
+    acc.index.refresh_note(&rel);
+    let mut detail = note_json(&acc.index, &rel)?;
     detail["created"] = json!(true);
     Ok(Json(detail))
 }
@@ -393,8 +452,22 @@ pub async fn rename_note(
     Extension(identity): Extension<Identity>,
     Json(body): Json<RenameBody>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    let (from, to) = index.vault.rename_note(&body.from, &body.to).map_err(|e| {
+    let acc = access(&state, &identity).await?;
+    let from = acc
+        .index
+        .vault
+        .note_path(&body.from)
+        .map_err(ApiError::bad_request)?
+        .0;
+    let to = acc
+        .index
+        .vault
+        .note_path(&body.to)
+        .map_err(ApiError::bad_request)?
+        .0;
+    acc.check_move()?;
+    acc.check_write(&state, &identity, &[&from, &to])?;
+    let (from, to) = acc.index.vault.rename_note(&from, &to).map_err(|e| {
         let message = e.to_string();
         if message.contains("ya existe") {
             ApiError::conflict(message)
@@ -404,9 +477,15 @@ pub async fn rename_note(
             ApiError::bad_request(message)
         }
     })?;
-    index.refresh_notes(&[&from, &to]);
+    acc.index.refresh_notes(&[&from, &to]);
+    let _ = state.db.move_paths(
+        &acc.owner_id,
+        &acc.brain_id,
+        &acc.full_path(&from),
+        Some(&acc.full_path(&to)),
+    );
     Ok(Json(
-        json!({ "from": from, "to": to, "note": note_json(&index, &to)?["note"].clone() }),
+        json!({ "from": from, "to": to, "note": note_json(&acc.index, &to)?["note"].clone() }),
     ))
 }
 
@@ -421,16 +500,16 @@ pub async fn render(
     Extension(identity): Extension<Identity>,
     Json(body): Json<RenderBody>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
+    let acc = access(&state, &identity).await?;
     let path = body
         .path
         .filter(|p| !p.trim().is_empty())
         .unwrap_or_else(|| "Inbox/Nota.md".to_string());
-    let (rel, _) = index
-        .vault
-        .note_path(&path)
-        .map_err(ApiError::bad_request)?;
-    let html = index.render(&rel, &body.content);
+    let rel = match acc.index.vault.note_path(&path) {
+        Ok((rel, _)) => rel,
+        Err(_) => "Nota.md".to_string(),
+    };
+    let html = acc.index.render(&rel, &body.content);
     Ok(Json(json!({ "html": html })))
 }
 
@@ -445,19 +524,18 @@ pub async fn search(
     Extension(identity): Extension<Identity>,
     Query(query): Query<SearchQuery>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
+    let acc = access(&state, &identity).await?;
     let q = query.q.unwrap_or_default();
     let limit = query.limit.unwrap_or(30);
-    let hits = index.search(&q, limit);
-    Ok(Json(json!({ "results": hits })))
+    Ok(Json(json!({ "results": acc.index.search(&q, limit) })))
 }
 
 pub async fn tags(
     State(state): State<Arc<AppState>>,
     Extension(identity): Extension<Identity>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    Ok(Json(json!({ "tags": index.tags() })))
+    let acc = access(&state, &identity).await?;
+    Ok(Json(json!({ "tags": acc.index.tags() })))
 }
 
 pub async fn tag_notes(
@@ -465,11 +543,11 @@ pub async fn tag_notes(
     Extension(identity): Extension<Identity>,
     Query(query): Query<SearchQuery>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
+    let acc = access(&state, &identity).await?;
     let tag = query.q.unwrap_or_default();
     Ok(Json(json!({
         "tag": tag,
-        "notes": index.notes_with_tag(&tag)
+        "notes": acc.index.notes_with_tag(&tag)
     })))
 }
 
@@ -477,16 +555,36 @@ pub async fn graph(
     State(state): State<Arc<AppState>>,
     Extension(identity): Extension<Identity>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    Ok(Json(json!(index.graph())))
+    let acc = access(&state, &identity).await?;
+    let mut graph = json!(acc.index.graph());
+    if acc.whole_own() {
+        crate::share_api::add_bridges(&state, &identity, &acc, &mut graph).await;
+    }
+    Ok(Json(graph))
 }
 
 pub async fn stats(
     State(state): State<Arc<AppState>>,
     Extension(identity): Extension<Identity>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
-    Ok(Json(json!(index.stats())))
+    let acc = access(&state, &identity).await?;
+    let mut body = json!(acc.index.stats());
+    body["role"] = json!(acc.role);
+    body["writable"] = json!(acc.writable);
+    if acc.role != Role::Owner || acc.share.is_some() {
+        return Ok(Json(body));
+    }
+    let plus = state.plus.known(&state.db, &identity.user_id);
+    body["plus"] = json!(plus);
+    body["free_limit_bytes"] = json!(state.cfg.free_limit);
+    body["plus_limit_bytes"] = json!(state.cfg.plus_limit);
+    if !plus
+        && state.plus.enabled()
+        && let Some(plan) = &state.cfg.plus_plan
+    {
+        body["subscribe_url"] = json!(format!("https://theindiebrand.es/suscribirse/?plan={plan}"));
+    }
+    Ok(Json(body))
 }
 
 #[derive(Deserialize)]
@@ -499,9 +597,9 @@ pub async fn recent(
     Extension(identity): Extension<Identity>,
     Query(query): Query<RecentQuery>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
+    let acc = access(&state, &identity).await?;
     Ok(Json(
-        json!({ "notes": index.recent(query.limit.unwrap_or(20)) }),
+        json!({ "notes": acc.index.recent(query.limit.unwrap_or(20)) }),
     ))
 }
 
@@ -515,7 +613,7 @@ pub async fn daily(
     Extension(identity): Extension<Identity>,
     body: Option<Json<DailyBody>>,
 ) -> ApiResult {
-    let index = brain(&state, &identity)?;
+    let acc = access(&state, &identity).await?;
     let date = body
         .and_then(|b| b.0.date)
         .map(|d| {
@@ -523,12 +621,18 @@ pub async fn daily(
                 .map_err(|_| ApiError::bad_request("fecha inválida, usa YYYY-MM-DD"))
         })
         .transpose()?;
-    let (rel, _) = index
-        .vault
-        .daily_note(date)
-        .map_err(ApiError::bad_request)?;
-    refresh_next(&index, &rel);
-    Ok(Json(note_json(&index, &rel)?))
+    let day = date.unwrap_or_else(|| chrono::Local::now().date_naive());
+    let rel = format!(
+        "{}/{}.md",
+        acc.index.vault.daily_dir,
+        day.format("%Y-%m-%d")
+    );
+    if !acc.index.vault.exists(&rel) {
+        acc.check_write(&state, &identity, &[&rel])?;
+    }
+    let (rel, _) = acc.index.vault.daily_note(Some(day)).map_err(write_error)?;
+    acc.index.refresh_note(&rel);
+    Ok(Json(note_json(&acc.index, &rel)?))
 }
 
 pub async fn file(
@@ -536,19 +640,17 @@ pub async fn file(
     Extension(identity): Extension<Identity>,
     AxPath(path): AxPath<String>,
 ) -> Response {
-    let Ok(index) = state.brain(&identity.user_id) else {
-        return ApiError::internal("no se pudo abrir el cerebro").into_response();
+    let acc = match access(&state, &identity).await {
+        Ok(acc) => acc,
+        Err(error) => return error.into_response(),
     };
-    let path = match index.vault.safe_path(&path) {
+    let path = match acc.index.vault.safe_path(&path) {
         Ok(p) => p,
-        Err(e) => return ApiError::bad_request(e.to_string()).into_response(),
-    };
-    if !path.is_file() {
-        return ApiError::not_found("archivo no encontrado").into_response();
-    }
-    let meta = match tokio::fs::metadata(&path).await {
-        Ok(m) => m,
         Err(_) => return ApiError::not_found("archivo no encontrado").into_response(),
+    };
+    let meta = match tokio::fs::metadata(&path).await {
+        Ok(m) if m.is_file() => m,
+        _ => return ApiError::not_found("archivo no encontrado").into_response(),
     };
     if meta.len() > 128 * 1024 * 1024 {
         return ApiError::bad_request("archivo demasiado grande").into_response();
@@ -557,16 +659,108 @@ pub async fn file(
         Ok(b) => b,
         Err(e) => return ApiError::internal(e).into_response(),
     };
-    let mime = mime_for(&path);
     let mut response = Response::new(Body::from(bytes));
-    response
-        .headers_mut()
-        .insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
-    response.headers_mut().insert(
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(file_mime(&path)),
+    );
+    headers.insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, max-age=3600"),
     );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    // Files can come from other people: opened directly they run nothing.
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'"),
+    );
     response
+}
+
+/// Like `mime_for`, but code is never served as something a browser would run.
+fn file_mime(path: &FsPath) -> &'static str {
+    match mime_for(path) {
+        "text/html; charset=utf-8"
+        | "text/css; charset=utf-8"
+        | "text/javascript; charset=utf-8"
+        | "application/xml; charset=utf-8"
+        | "image/svg+xml"
+        | "application/json"
+        | "application/manifest+json" => "text/plain; charset=utf-8",
+        other => other,
+    }
+}
+
+/// Upload or replace an attachment (images, PDFs...). Notes use /api/notes.
+pub async fn put_file(
+    State(state): State<Arc<AppState>>,
+    Extension(identity): Extension<Identity>,
+    AxPath(path): AxPath<String>,
+    body: axum::body::Bytes,
+) -> ApiResult {
+    if body.len() > 25 * 1024 * 1024 {
+        return Err(ApiError::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "archivo de más de 25 MB",
+        ));
+    }
+    let acc = access(&state, &identity).await?;
+    let rel = crate::vault::normalize_rel(&path).map_err(ApiError::bad_request)?;
+    acc.check_write(&state, &identity, &[&rel])?;
+    let rel = acc
+        .index
+        .vault
+        .write_file(&rel, &body)
+        .map_err(write_error)?;
+    Ok(Json(json!({ "ok": true, "path": rel, "size": body.len() })))
+}
+
+pub async fn delete_file(
+    State(state): State<Arc<AppState>>,
+    Extension(identity): Extension<Identity>,
+    AxPath(path): AxPath<String>,
+) -> ApiResult {
+    let acc = access(&state, &identity).await?;
+    if !acc.can_delete() {
+        return Err(ApiError::new(
+            StatusCode::FORBIDDEN,
+            "no puedes borrar aquí",
+        ));
+    }
+    let rel = crate::vault::normalize_rel(&path).map_err(ApiError::bad_request)?;
+    if acc.writable {
+        acc.check_write(&state, &identity, &[&rel])?;
+    }
+    let rel = acc
+        .index
+        .vault
+        .delete_file(&rel)
+        .map_err(ApiError::not_found)?;
+    Ok(Json(json!({ "ok": true, "path": rel })))
+}
+
+/// Every file with size, date and (for notes) hash: what a synced folder compares.
+pub async fn sync_manifest(
+    State(state): State<Arc<AppState>>,
+    Extension(identity): Extension<Identity>,
+) -> ApiResult {
+    let acc = access(&state, &identity).await?;
+    if identity.is_anonymous() {
+        return Err(ApiError::new(StatusCode::UNAUTHORIZED, "no autenticado"));
+    }
+    let index = acc.index.clone();
+    let files = tokio::task::spawn_blocking(move || index.vault.manifest())
+        .await
+        .map_err(ApiError::internal)?;
+    Ok(Json(json!({
+        "brain": acc.reference,
+        "writable": acc.writable,
+        "files": files,
+    })))
 }
 
 fn mime_for(path: &FsPath) -> &'static str {
@@ -633,12 +827,21 @@ fn versioned_index() -> Vec<u8> {
     html.into_bytes()
 }
 
-pub async fn static_files(uri: Uri, headers: HeaderMap) -> Response {
+pub async fn static_files(
+    State(state): State<Arc<AppState>>,
+    uri: Uri,
+    headers: HeaderMap,
+) -> Response {
     let path = uri.path().trim_start_matches('/');
     if path.starts_with("api/") || path == "mcp" {
         return ApiError::not_found("ruta no encontrada").into_response();
     }
     let requested = if path.is_empty() { "index.html" } else { path };
+    if WEB.get_file(requested).is_none()
+        && let Some(page) = profile_page(&state, requested, &headers)
+    {
+        return page;
+    }
     let file = WEB.get_file(requested).or_else(|| {
         if !requested.rsplit('/').next().unwrap_or("").contains('.') {
             WEB.get_file("index.html")
@@ -706,4 +909,162 @@ pub async fn static_files(uri: Uri, headers: HeaderMap) -> Response {
 #[allow(dead_code)]
 pub fn render_fragment(content: &str) -> String {
     markdown::render(content, "Inbox/Nota.md", |_| None)
+}
+
+/// Account behind `/:handle` or `/:id`, unless it chose to hide its constellation.
+fn profile_user(state: &AppState, segment: &str) -> Option<crate::db::User> {
+    if segment.contains('/') || segment.len() > 64 {
+        return None;
+    }
+    let segment = percent_encoding::percent_decode_str(segment)
+        .decode_utf8()
+        .ok()?
+        .to_lowercase();
+    let id = if segment.bytes().all(|b| b.is_ascii_digit()) {
+        segment
+    } else if crate::spaces::valid_handle(&segment) {
+        state.db.user_by_handle(&segment).ok()??
+    } else {
+        return None;
+    };
+    let user = state.db.user(&id).ok()??;
+    let (_, hidden) = state.db.profile(&user.id).ok()?;
+    (!hidden).then_some(user)
+}
+
+/// A page that link previews (Discord and others) read for the image, and that
+/// sends people on to the public brain or the home page.
+fn profile_page(state: &AppState, segment: &str, headers: &HeaderMap) -> Option<Response> {
+    let user = profile_user(state, segment)?;
+    let base = public_base(state, headers);
+    let public = state
+        .db
+        .shares_of(&user.id)
+        .ok()?
+        .into_iter()
+        .find(|s| s.public && s.path.is_empty() && s.brain_id == crate::spaces::MAIN);
+    let target = match public {
+        Some(share) if state.plus.known(&state.db, &user.id) => format!("/?brain={}", share.id),
+        _ => "/".to_string(),
+    };
+    let name = html_escape(&user.name);
+    let bucket = auth::now() / 600;
+    let html = format!(
+        r##"<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La constelación de {name} · SerLink</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="SerLink">
+<meta property="og:title" content="La constelación de {name}">
+<meta property="og:description" content="Su segundo cerebro en SerLink, dibujado como una galaxia.">
+<meta property="og:image" content="{base}/c/{id}.png?v={bucket}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Una galaxia de estrellas de colores: cada estrella es una nota">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0e1a2b">
+<meta http-equiv="refresh" content="0;url={target}">
+</head>
+<body style="background:#0e1a2b;color:#d8e1ea;font-family:system-ui,sans-serif">
+<p><a style="color:#e0c36a" href="{target}">Ir a SerLink</a></p>
+</body>
+</html>
+"##,
+        id = user.id,
+    );
+    let mut response = Response::new(Body::from(html));
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=300"),
+    );
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'"),
+    );
+    Some(response)
+}
+
+fn html_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// `/c/<id>.png`: the constellation image, cached for ten minutes.
+pub async fn constellation(
+    State(state): State<Arc<AppState>>,
+    AxPath(file): AxPath<String>,
+) -> Response {
+    static RENDERING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+    let Some(id) = file
+        .strip_suffix(".png")
+        .filter(|id| login::valid_user_id(id))
+    else {
+        return ApiError::not_found("no existe").into_response();
+    };
+    let Some(user) = profile_user(&state, id) else {
+        return ApiError::not_found("no existe").into_response();
+    };
+    let cached = {
+        let cache = state
+            .constellations
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        cache
+            .get(&user.id)
+            .filter(|(at, _)| at.elapsed() < std::time::Duration::from_secs(600))
+            .map(|(_, png)| png.clone())
+    };
+    let png = match cached {
+        Some(png) => png,
+        None => {
+            let Ok(_permit) = RENDERING.acquire().await else {
+                return ApiError::internal("ocupado").into_response();
+            };
+            let worker = state.clone();
+            let user_id = user.id.clone();
+            let rendered = tokio::task::spawn_blocking(move || {
+                let index = worker.brain(&user_id).ok()?;
+                crate::constellation::render(&index.graph())
+            })
+            .await
+            .ok()
+            .flatten();
+            let Some(png) = rendered else {
+                return ApiError::internal("no se pudo dibujar").into_response();
+            };
+            let png = Arc::new(png);
+            let mut cache = state
+                .constellations
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if cache.len() > 256 {
+                cache.clear();
+            }
+            cache.insert(user.id.clone(), (std::time::Instant::now(), png.clone()));
+            png
+        }
+    };
+    let mut response = Response::new(Body::from(png.as_ref().clone()));
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=600"),
+    );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    response
 }

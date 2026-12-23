@@ -270,6 +270,9 @@ Compact and printed, with a visible rule.
 ### Chips
 - **Tag:** 24px, 1px rule border, 3px corners, muted ink with a mono count in faint ink; hover turns gold (text, wash and border).
 - **Status chip (token current):** mono 10.5px uppercase at 0.06em, gold rule and gold text.
+- **Plus label:** sans 10.5px, gold rule and gold text, beside the user name.
+- **Storage bar (status bar, left):** 72x4px track with used and total in mono; gold, orange from 80%, coral when full. Hover or click opens its breakdown: a plate popover with a split bar in folder hues, folders by size and the three largest notes.
+- **Plan panel:** 500px card. A drawn sky on top shows two constellations joined by a gold bridge (the bridge draws itself once), then the title, a Gratis/Plus table with Plus in gold, one wide gold action and the payment terms in small muted text. Entry points: the gold-ruled row above the account, the Plus label and the breakdown.
 
 ### Cards / Containers
 - **Note card (list views):** not a box but a ruled catalogue entry: full width, 14px 12px padding, a 1px rule beneath, no radius. Star in folder hue, sans 15px title, mono path and a two-line snippet indented 16px. Hover adds a 6% gold wash and turns the title bright gold.
@@ -320,3 +323,11 @@ The logged-out `/` is a Persuade surface inside this world (contract: `.impeccab
 ## Logo (2026-12-19)
 
 A spiral galaxy that draws the S of SerLink: two arms, a four-point star at the core and a round star at each tip, always in a single colour (star gold on chart blue). Sources: `web/logo.svg` (bare), `web/icon.svg` (on ground) and the `#i-logo` symbol in `web/index.html`; change all three together, plus `apple-touch-icon.png` and `og.png`.
+
+## Brains and sharing (2026-12-20)
+
+- **Brain switcher**: first thing in the sidebar, under the logo. A full-width `--bg-elev` button with the brain name (13.5px/600) and, for shared parts, a muted second line ("de Ana · lectura"). Opens a popover in the same surface as the storage breakdown: groups "Tus cerebros", "Compartido contigo", "Lo que compartes", then actions. The current brain carries a gold dot with a small glow, the same star as the graph.
+- **Share dialog**: a `.modal` with a segmented control (this note / its folder / whole brain), checkbox rows (`.switch-row`: bold label plus a muted line that says the consequence), the public link in a `.token-box`, a people list and two invite buttons. Destructive "Dejar de compartir" asks for a second click instead of a second modal.
+- **Read-only**: reading something you cannot edit hides the editor, the toolbar and the creation buttons; the note shows as the preview only. Visitors without an account see "Iniciar sesión" where the account sits.
+- **Bridges**: an inspector section, "Une con otros cerebros", with a select and "Unir". In the graph the other brain is one more constellation.
+- **Constellation image** (`/c/{id}.png`, 1200×630, tiny-skia): the graph palette over the chart-blue sky, spiral dust, one soft nebula per folder, stars sized by links. Never any text.

@@ -21,7 +21,79 @@ const PATH_SET: &AsciiSet = &CONTROLS
     .add(b'[')
     .add(b']');
 
+/// How links that leave the note are written.
+#[derive(Default, Clone)]
+pub struct RenderOptions {
+    /// Appended to attachment URLs, e.g. `?brain=b123`.
+    pub files_query: String,
+    /// Read through a share: links to notes outside it become plain text.
+    pub shared: bool,
+}
+
 pub fn render(content: &str, note_path: &str, resolve: impl Fn(&str) -> Option<String>) -> String {
+    render_with(content, note_path, resolve, &RenderOptions::default())
+}
+
+pub fn render_with(
+    content: &str,
+    note_path: &str,
+    resolve: impl Fn(&str) -> Option<String>,
+    options: &RenderOptions,
+) -> String {
+    let rendered = render_raw(content, note_path, resolve, options);
+    sanitize(&rendered)
+}
+
+/// Notes can now come from other people: keep formatting, drop anything active.
+fn sanitize(html: &str) -> String {
+    static CLEANER: OnceLock<ammonia::Builder<'static>> = OnceLock::new();
+    CLEANER
+        .get_or_init(|| {
+            let mut builder = ammonia::Builder::default();
+            builder
+                .add_tags([
+                    "input",
+                    "details",
+                    "summary",
+                    "mark",
+                    "kbd",
+                    "sup",
+                    "sub",
+                    "figure",
+                    "figcaption",
+                    "audio",
+                    "video",
+                    "source",
+                ])
+                .add_generic_attributes(["class", "id", "title"])
+                .add_tag_attributes("a", ["data-wikilink"])
+                .add_tag_attributes("input", ["type", "checked", "disabled"])
+                .add_tag_attributes("audio", ["src", "controls"])
+                .add_tag_attributes("video", ["src", "controls", "poster", "width", "height"])
+                .add_tag_attributes("source", ["src", "type"])
+                .add_tag_attributes("td", ["align", "style"])
+                .add_tag_attributes("th", ["align", "style"])
+                .add_tag_attribute_values("input", "type", ["checkbox"])
+                .url_relative(ammonia::UrlRelative::PassThrough)
+                .link_rel(Some("noopener noreferrer"))
+                .attribute_filter(|element, attribute, value| match (element, attribute) {
+                    ("td" | "th", "style") => {
+                        value.starts_with("text-align:").then(|| value.into())
+                    }
+                    _ => Some(value.into()),
+                });
+            builder
+        })
+        .clean(html)
+        .to_string()
+}
+
+fn render_raw(
+    content: &str,
+    note_path: &str,
+    resolve: impl Fn(&str) -> Option<String>,
+    render_options: &RenderOptions,
+) -> String {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_TABLES);
     options.insert(Options::ENABLE_FOOTNOTES);
@@ -30,11 +102,11 @@ pub fn render(content: &str, note_path: &str, resolve: impl Fn(&str) -> Option<S
     options.insert(Options::ENABLE_SMART_PUNCTUATION);
 
     let content = strip_frontmatter(content);
-    let prepared = preprocess_wikilinks(content, &resolve);
+    let prepared = preprocess_wikilinks(content, &resolve, render_options.shared);
     let parser = Parser::new_ext(&prepared, options).map(Event::into_static);
     let mut out = String::with_capacity(prepared.len() + 256);
     html::push_html(&mut out, parser);
-    rewrite_urls(&out, note_path)
+    rewrite_urls(&out, note_path, render_options)
 }
 
 /// Remove a leading YAML frontmatter block from rendered output.
@@ -60,7 +132,11 @@ pub fn strip_frontmatter(text: &str) -> &str {
 }
 
 /// Replace `[[wikilinks]]` with raw anchors before parsing. Fenced and inline code are kept intact.
-fn preprocess_wikilinks(content: &str, resolve: &impl Fn(&str) -> Option<String>) -> String {
+fn preprocess_wikilinks(
+    content: &str,
+    resolve: &impl Fn(&str) -> Option<String>,
+    shared: bool,
+) -> String {
     static RE: OnceLock<Regex> = OnceLock::new();
     // First alternative protects inline code spans; the second captures a wikilink.
     let re = RE.get_or_init(|| {
@@ -83,14 +159,14 @@ fn preprocess_wikilinks(content: &str, resolve: &impl Fn(&str) -> Option<String>
             let Some(raw) = caps.get(1) else {
                 return caps[0].to_string();
             };
-            wikilink_html(raw.as_str().trim(), resolve)
+            wikilink_html(raw.as_str().trim(), resolve, shared)
         });
         out.push_str(&replaced);
     }
     out
 }
 
-fn wikilink_html(raw: &str, resolve: &impl Fn(&str) -> Option<String>) -> String {
+fn wikilink_html(raw: &str, resolve: &impl Fn(&str) -> Option<String>, shared: bool) -> String {
     if raw.is_empty() {
         return String::new();
     }
@@ -102,6 +178,12 @@ fn wikilink_html(raw: &str, resolve: &impl Fn(&str) -> Option<String>) -> String
         ),
     };
     let resolved = resolve(&target);
+    if resolved.is_none() && shared {
+        return format!(
+            "<span class=\"wikilink outside\">{}</span>",
+            escape_html(&label)
+        );
+    }
     let (href, class) = match &resolved {
         Some(path) => (format!("#/note/{}", encode_path(path)), "wikilink"),
         None => {
@@ -135,7 +217,7 @@ fn escape_attr(text: &str) -> String {
 }
 
 /// Rewrite relative links and images so they work inside the SPA.
-fn rewrite_urls(html: &str, note_path: &str) -> String {
+fn rewrite_urls(html: &str, note_path: &str, options: &RenderOptions) -> String {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {
         Regex::new(r#"(?P<attr>href|src)="(?P<url>[^"]*)""#).expect("attribute regex")
@@ -148,13 +230,13 @@ fn rewrite_urls(html: &str, note_path: &str) -> String {
     re.replace_all(html, |caps: &regex::Captures| {
         let attr = &caps["attr"];
         let url = &caps["url"];
-        let rewritten = rewrite_url(attr, url, &dir);
+        let rewritten = rewrite_url(attr, url, &dir, options);
         format!("{attr}=\"{rewritten}\"")
     })
     .into_owned()
 }
 
-fn rewrite_url(attr: &str, url: &str, dir: &str) -> String {
+fn rewrite_url(attr: &str, url: &str, dir: &str, options: &RenderOptions) -> String {
     if url.is_empty()
         || url.starts_with("http://")
         || url.starts_with("https://")
@@ -179,7 +261,7 @@ fn rewrite_url(attr: &str, url: &str, dir: &str) -> String {
         return href;
     }
     let joined = join_rel(dir, url);
-    format!("/api/files/{}", encode_path(&joined))
+    format!("/api/files/{}{}", encode_path(&joined), options.files_query)
 }
 
 /// Join a relative URL to the note's directory, resolving `.` and `..` safely.
@@ -224,6 +306,37 @@ mod tests {
     fn rewrites_images() {
         let html = render("![](img/foto.png)", "Carpeta/Nota.md", |_| None);
         assert!(html.contains("/api/files/Carpeta/img/foto.png"));
+    }
+
+    #[test]
+    fn removes_active_html() {
+        let html = render(
+            "<script>alert(1)</script><iframe srcdoc=x></iframe><b onclick=x>ok</b>\n\n- [x] hecho",
+            "a.md",
+            |_| None,
+        );
+        assert!(
+            !html.contains("script") && !html.contains("iframe") && !html.contains("onclick"),
+            "{html}"
+        );
+        assert!(
+            html.contains("<b>ok</b>") && html.contains("checkbox"),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn shared_links_stay_inside() {
+        let options = RenderOptions {
+            files_query: "?brain=s1".into(),
+            shared: true,
+        };
+        let html = render_with("[[Fuera]] ![](a.png)", "n.md", |_| None, &options);
+        assert!(
+            !html.contains("#/new/") && html.contains("outside"),
+            "{html}"
+        );
+        assert!(html.contains("/api/files/a.png?brain=s1"), "{html}");
     }
 
     #[test]

@@ -43,6 +43,7 @@ pub struct Note {
     pub content: String,
     pub mtime: u64,
     pub size: u64,
+    pub hash: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -161,7 +162,9 @@ impl Index {
             };
             let Some(rel) = rel.to_str() else { continue };
             let rel = rel.replace('\\', "/");
-            if rel.split('/').any(|p| p.starts_with('.')) {
+            if rel.split('/').any(|p| p.starts_with('.'))
+                || self.vault.only.as_deref().is_some_and(|only| only != rel)
+            {
                 continue;
             }
             let is_md = path
@@ -408,14 +411,31 @@ impl Index {
             tags: tags.len(),
             words,
             orphans: data.notes.len().saturating_sub(linked.len()),
+            used_bytes: if self.vault.shared {
+                0
+            } else {
+                self.vault.usage()
+            },
+            limit_bytes: if self.vault.shared {
+                0
+            } else {
+                self.vault.limit()
+            },
         }
     }
 
     pub fn render(&self, note_path: &str, content: &str) -> String {
         let data = self.inner.read().unwrap();
-        markdown::render(content, note_path, |target| {
-            data.resolve_target(target, note_path, true)
-        })
+        let options = markdown::RenderOptions {
+            files_query: self.vault.files_query.clone(),
+            shared: self.vault.shared,
+        };
+        markdown::render_with(
+            content,
+            note_path,
+            |target| data.resolve_target(target, note_path, true),
+            &options,
+        )
     }
 }
 
@@ -573,6 +593,7 @@ fn parse_note(rel: &str, content: &str, mtime: u64, size: u64) -> Note {
         content: content.to_string(),
         mtime,
         size,
+        hash: crate::vault::content_hash(content.as_bytes()),
     }
 }
 
@@ -843,6 +864,9 @@ pub struct Stats {
     pub tags: usize,
     pub words: usize,
     pub orphans: usize,
+    pub used_bytes: u64,
+    /// 0 means unlimited.
+    pub limit_bytes: u64,
 }
 
 #[cfg(test)]

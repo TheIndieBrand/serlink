@@ -15,9 +15,33 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 pub(crate) const PROTOCOL_VERSION: &str = "2025-06-18";
 
-const INSTRUCTIONS: &str = "Este es el cerebro Markdown de SerLink, una cuenta privada. Antes de escribir, busca conocimiento existente con search_notes y, si existe, lee 'Sistema/Protocolo IA'. Prefiere append_note sobre write_note para no destruir contenido. Enlaza siempre con [[wikilinks]] a notas existentes o pendientes. No borres ni renombres notas sin confirmación explícita del humano.";
+const INSTRUCTIONS: &str = "Este es el cerebro Markdown de SerLink, una cuenta privada. Puede tener varios cerebros y partes que otras personas le compartieron: list_brains los enumera y cada herramienta acepta brain (por defecto el principal). Antes de escribir, busca conocimiento existente con search_notes y, si existe, lee 'Sistema/Protocolo IA'. Prefiere append_note sobre write_note para no destruir contenido. Enlaza siempre con [[wikilinks]] a notas existentes o pendientes. No borres ni renombres notas sin confirmación explícita del humano.";
 
 pub fn tools() -> Value {
+    let mut tools = base_tools();
+    let brain = json!({
+        "type": "string",
+        "description": "Cerebro o parte compartida (ref de list_brains). Por defecto, el principal."
+    });
+    if let Some(list) = tools.as_array_mut() {
+        for tool in list.iter_mut() {
+            if let Some(props) = tool
+                .pointer_mut("/inputSchema/properties")
+                .and_then(Value::as_object_mut)
+            {
+                props.insert("brain".into(), brain.clone());
+            }
+        }
+        list.push(json!({
+            "name": "list_brains",
+            "description": "Enumera los cerebros de la cuenta y las partes que otras personas le compartieron, con su ref y si se puede escribir.",
+            "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+        }));
+    }
+    tools
+}
+
+fn base_tools() -> Value {
     json!([
         {
             "name": "list_notes",
@@ -167,7 +191,7 @@ pub fn tools() -> Value {
         },
         {
             "name": "vault_stats",
-            "description": "Resumen del cerebro: notas, enlaces, etiquetas, palabras y huérfanas.",
+            "description": "Resumen del cerebro: notas, enlaces, etiquetas, palabras, huérfanas y espacio usado.",
             "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
         }
     ])
@@ -348,7 +372,7 @@ pub fn call_tool(index: &Index, name: &str, args: &Value) -> Result<String, Stri
     }
 }
 
-fn handle_one(index: &Index, request: &Value) -> Option<Value> {
+async fn handle_one(state: &AppState, identity: &Identity, request: &Value) -> Option<Value> {
     let id = request.get("id").cloned();
     let id_value = id.clone().unwrap_or(Value::Null);
     let method = request.get("method").and_then(|m| m.as_str()).unwrap_or("");
@@ -378,7 +402,7 @@ fn handle_one(index: &Index, request: &Value) -> Option<Value> {
                 .get("arguments")
                 .cloned()
                 .unwrap_or_else(|| json!({}));
-            match call_tool(index, name, &args) {
+            match run_tool(state, identity, name, &args).await {
                 Ok(text) => Ok(json!({
                     "content": [{ "type": "text", "text": text }],
                     "isError": false
@@ -405,15 +429,182 @@ fn error_response(id: Value, code: i64, message: &str) -> Value {
     })
 }
 
-fn handle_value(index: &Index, value: &Value) -> Vec<Value> {
-    if let Some(array) = value.as_array() {
-        array
-            .iter()
-            .filter_map(|item| handle_one(index, item))
-            .collect()
-    } else {
-        handle_one(index, value).into_iter().collect()
+async fn handle_value(state: &AppState, identity: &Identity, value: &Value) -> Vec<Value> {
+    let mut out = Vec::new();
+    match value.as_array() {
+        Some(array) => {
+            for item in array.iter().take(50) {
+                out.extend(handle_one(state, identity, item).await);
+            }
+        }
+        None => out.extend(handle_one(state, identity, value).await),
     }
+    out
+}
+
+/// Tools that change notes, with the paths they touch.
+fn written_paths(name: &str, args: &Value) -> Option<Vec<String>> {
+    let get = |key: &str| {
+        args.get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    match name {
+        "write_note" | "append_note" | "create_note" | "delete_note" => Some(vec![get("path")]),
+        "move_note" => Some(vec![get("from"), get("to")]),
+        _ => None,
+    }
+}
+
+/// Check what the caller may do in the chosen brain, then run the tool there.
+async fn run_tool(
+    state: &AppState,
+    identity: &Identity,
+    name: &str,
+    args: &Value,
+) -> Result<String, String> {
+    if name == "list_brains" {
+        return list_brains(state, identity).await;
+    }
+    let reference = opt_str(args, "brain").unwrap_or_else(|| identity.brain.clone());
+    if name == "search_notes"
+        && opt_str(args, "brain").is_none()
+        && reference == crate::spaces::MAIN
+    {
+        return search_everywhere(state, identity, args).await;
+    }
+    let acc = state
+        .open(identity, &reference)
+        .await
+        .map_err(|e| e.message)?;
+    if let Some(paths) = written_paths(name, args) {
+        let mut rels = Vec::new();
+        for path in &paths {
+            rels.push(
+                acc.index
+                    .vault
+                    .note_path(path)
+                    .map_err(|e| e.to_string())?
+                    .0,
+            );
+        }
+        if name == "move_note" {
+            acc.check_move().map_err(|e| e.message)?;
+        }
+        if name == "delete_note" && !acc.can_delete() {
+            return Err("no puedes borrar aquí".into());
+        }
+        if name == "delete_note" && !acc.writable {
+        } else {
+            let refs: Vec<&str> = rels.iter().map(String::as_str).collect();
+            acc.check_write(state, identity, &refs)
+                .map_err(|e| e.message)?;
+        }
+    }
+    if name == "daily_note" {
+        let date = opt_str(args, "date")
+            .and_then(|d| NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok())
+            .unwrap_or_else(|| chrono::Local::now().date_naive());
+        let rel = format!(
+            "{}/{}.md",
+            acc.index.vault.daily_dir,
+            date.format("%Y-%m-%d")
+        );
+        if !acc.index.vault.exists(&rel) {
+            acc.check_write(state, identity, &[&rel])
+                .map_err(|e| e.message)?;
+        }
+    }
+    let result = call_tool(&acc.index, name, args)?;
+    match name {
+        "delete_note" | "move_note" => {
+            let from = opt_str(args, if name == "move_note" { "from" } else { "path" })
+                .unwrap_or_default();
+            if let Ok((from, _)) = acc.index.vault.note_path(&from) {
+                let to = opt_str(args, "to")
+                    .and_then(|to| acc.index.vault.note_path(&to).ok())
+                    .map(|(to, _)| acc.full_path(&to));
+                let _ = state.db.move_paths(
+                    &acc.owner_id,
+                    &acc.brain_id,
+                    &acc.full_path(&from),
+                    to.as_deref(),
+                );
+            }
+        }
+        _ => {}
+    }
+    Ok(result)
+}
+
+async fn list_brains(state: &AppState, identity: &Identity) -> Result<String, String> {
+    let user = identity.user_id.as_str();
+    let plus = state.plus.refresh(&state.db, user).await;
+    let mut out = vec![json!({ "ref": "main", "name": "Principal", "escribir": true })];
+    for brain in state.db.brains(user).map_err(|e| e.to_string())? {
+        out.push(json!({ "ref": brain.id, "name": brain.name, "escribir": plus }));
+    }
+    for (share, role) in state.db.joined(user).map_err(|e| e.to_string())? {
+        if !state.plus.known(&state.db, &share.owner_id) {
+            continue;
+        }
+        out.push(json!({
+            "ref": share.id,
+            "name": state.share_name(&share),
+            "compartido_por": state.db.user(&share.owner_id).ok().flatten().map(|u| u.name),
+            "escribir": role == "edit",
+        }));
+    }
+    serde_json::to_string_pretty(&out).map_err(|e| e.to_string())
+}
+
+/// Without `brain`, search covers every brain of the account.
+async fn search_everywhere(
+    state: &AppState,
+    identity: &Identity,
+    args: &Value,
+) -> Result<String, String> {
+    let query = arg_str(args, "query")?;
+    let limit = opt_usize(args, "limit", 20).clamp(1, 100);
+    let mut refs = vec![crate::spaces::MAIN.to_string()];
+    refs.extend(
+        state
+            .db
+            .brains(&identity.user_id)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|b| b.id),
+    );
+    if refs.len() == 1 {
+        let acc = state
+            .open(identity, &refs[0])
+            .await
+            .map_err(|e| e.message)?;
+        return serde_json::to_string_pretty(&acc.index.search(&query, limit))
+            .map_err(|e| e.to_string());
+    }
+    let mut hits = Vec::new();
+    for reference in refs {
+        let Ok(acc) = state.open(identity, &reference).await else {
+            continue;
+        };
+        for hit in acc.index.search(&query, limit) {
+            let mut value = json!(hit);
+            value["brain"] = json!(acc.reference);
+            value["brain_name"] = json!(acc.name);
+            hits.push(value);
+        }
+    }
+    hits.sort_by(|a, b| {
+        b["score"]
+            .as_f64()
+            .unwrap_or(0.0)
+            .partial_cmp(&a["score"].as_f64().unwrap_or(0.0))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    hits.truncate(limit);
+    serde_json::to_string_pretty(&hits).map_err(|e| e.to_string())
 }
 
 pub async fn http_handler(
@@ -421,14 +612,7 @@ pub async fn http_handler(
     Extension(identity): Extension<Identity>,
     Json(value): Json<Value>,
 ) -> Response {
-    let Ok(index) = state.brain(&identity.user_id) else {
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": "no se pudo abrir el cerebro" })),
-        )
-            .into_response();
-    };
-    let responses = handle_value(&index, &value);
+    let responses = handle_value(&state, &identity, &value).await;
     if responses.is_empty() {
         return StatusCode::ACCEPTED.into_response();
     }
@@ -455,10 +639,11 @@ pub async fn http_info() -> Response {
         .into_response()
 }
 
-pub async fn run_stdio(index: Arc<Index>) -> anyhow::Result<()> {
+pub async fn run_stdio(state: Arc<AppState>, user_id: String) -> anyhow::Result<()> {
     let stdin = tokio::io::stdin();
     let mut lines = BufReader::new(stdin).lines();
     let mut stdout = tokio::io::stdout();
+    let identity = Identity::local(&user_id);
     tracing::info!("servidor MCP escuchando por stdio");
     while let Some(line) = lines.next_line().await? {
         let line = line.trim();
@@ -467,7 +652,7 @@ pub async fn run_stdio(index: Arc<Index>) -> anyhow::Result<()> {
         }
         match serde_json::from_str::<Value>(line) {
             Ok(value) => {
-                for response in handle_value(&index, &value) {
+                for response in handle_value(&state, &identity, &value).await {
                     let payload = serde_json::to_string(&response)?;
                     stdout.write_all(payload.as_bytes()).await?;
                     stdout.write_all(b"\n").await?;

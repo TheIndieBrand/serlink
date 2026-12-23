@@ -3,32 +3,158 @@ use chrono::Local;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 use walkdir::WalkDir;
 
+/// The write would leave the account above its storage limit.
+#[derive(Debug)]
+pub struct QuotaExceeded {
+    pub used: u64,
+    pub limit: u64,
+}
+
+impl std::fmt::Display for QuotaExceeded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.limit == 0 {
+            return write!(f, "no queda espacio en el cerebro de quien lo comparte");
+        }
+        let mb = |bytes: u64| format!("{:.1}", bytes as f64 / 1_048_576.0).replace('.', ",");
+        write!(
+            f,
+            "no queda espacio en el cerebro ({} de {} MB). Borra o acorta notas para hacer sitio",
+            mb(self.used),
+            mb(self.limit)
+        )
+    }
+}
+
+impl std::error::Error for QuotaExceeded {}
+
+/// Storage shared by every brain of one account: one limit, one write lock.
+pub struct Account {
+    pub root: PathBuf,
+    /// Storage limit in bytes; 0 means unlimited.
+    limit: AtomicU64,
+    /// Serializes writes so two of them cannot both fit in the last free bytes.
+    writing: Mutex<()>,
+}
+
+impl Account {
+    pub fn new(root: PathBuf) -> Arc<Self> {
+        Arc::new(Self {
+            root,
+            limit: AtomicU64::new(0),
+            writing: Mutex::new(()),
+        })
+    }
+
+    pub fn set_limit(&self, bytes: u64) {
+        self.limit.store(bytes, Ordering::Relaxed);
+    }
+
+    pub fn limit(&self) -> u64 {
+        self.limit.load(Ordering::Relaxed)
+    }
+
+    /// Bytes on disk across every brain of the account, attachments included.
+    pub fn usage(&self) -> u64 {
+        WalkDir::new(&self.root)
+            .follow_links(false)
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry.file_type().is_file())
+            .filter_map(|entry| entry.metadata().ok())
+            .map(|meta| meta.len())
+            .sum()
+    }
+}
+
 /// A Markdown vault: the source of truth is a directory full of `.md` files.
+/// A shared node is a vault too, rooted at the shared folder (or holding a
+/// single note), so nothing outside it can be listed, searched or linked.
 #[derive(Clone)]
 pub struct Vault {
     pub root: PathBuf,
     pub daily_dir: String,
+    pub account: Arc<Account>,
+    /// Only this note is visible (a shared single note).
+    pub only: Option<String>,
+    /// Seen through a share: hides account details and unresolved links.
+    pub shared: bool,
+    /// Appended to `/api/files/...` URLs so attachments load from this brain.
+    pub files_query: String,
 }
 
 impl Vault {
-    pub fn new(root: impl Into<PathBuf>, daily_dir: impl Into<String>) -> Result<Self> {
+    pub fn new(
+        root: impl Into<PathBuf>,
+        daily_dir: impl Into<String>,
+        account: Arc<Account>,
+    ) -> Result<Self> {
         let root = root.into();
         fs::create_dir_all(&root)
             .with_context(|| format!("no se pudo crear el vault en {}", root.display()))?;
+        Self::open(root, daily_dir, account)
+    }
+
+    /// Open an existing directory without creating it.
+    pub fn open(
+        root: impl Into<PathBuf>,
+        daily_dir: impl Into<String>,
+        account: Arc<Account>,
+    ) -> Result<Self> {
+        let root = root.into();
         let root = fs::canonicalize(&root)
             .with_context(|| format!("no se pudo resolver el vault {}", root.display()))?;
         Ok(Self {
             root,
             daily_dir: normalize_rel(&daily_dir.into())?,
+            account,
+            only: None,
+            shared: false,
+            files_query: String::new(),
         })
+    }
+
+    pub fn limit(&self) -> u64 {
+        self.account.limit()
+    }
+
+    pub fn usage(&self) -> u64 {
+        self.account.usage()
+    }
+
+    /// Growing needs room; shrinking a note is always allowed, even over the limit.
+    fn ensure_room(&self, path: &Path, new: u64) -> Result<()> {
+        let limit = self.limit();
+        let old = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+        if limit == 0 || new <= old {
+            return Ok(());
+        }
+        let used = self.usage();
+        if used.saturating_sub(old) + new > limit {
+            let error = if self.shared {
+                QuotaExceeded { used: 0, limit: 0 }
+            } else {
+                QuotaExceeded { used, limit }
+            };
+            return Err(error.into());
+        }
+        Ok(())
+    }
+
+    fn visible(&self, rel: &str) -> bool {
+        self.only.as_deref().is_none_or(|only| only == rel)
     }
 
     /// Normalize a user supplied relative path, rejecting anything that could escape the vault.
     pub fn safe_path(&self, input: &str) -> Result<PathBuf> {
         let rel = normalize_rel(input)?;
+        if self.only.is_some() {
+            bail!("fuera de lo compartido");
+        }
         self.path_for(&rel)
     }
 
@@ -41,18 +167,16 @@ impl Vault {
         Ok(p)
     }
 
+    /// Never creates anything: reads of missing paths must not leave folders behind.
     fn ensure_within(&self, p: &Path) -> Result<()> {
-        if p.exists() {
-            let canonical = fs::canonicalize(p)
-                .with_context(|| format!("no se pudo resolver {}", p.display()))?;
-            if !canonical.starts_with(&self.root) {
-                bail!("ruta fuera del vault");
-            }
-            return Ok(());
+        let mut probe = p;
+        while !probe.exists() {
+            probe = probe
+                .parent()
+                .ok_or_else(|| anyhow::anyhow!("ruta fuera del vault"))?;
         }
-        let parent = p.parent().unwrap_or(&self.root);
-        fs::create_dir_all(parent)?;
-        let canonical = fs::canonicalize(parent)?;
+        let canonical = fs::canonicalize(probe)
+            .with_context(|| format!("no se pudo resolver {}", probe.display()))?;
         if !canonical.starts_with(&self.root) {
             bail!("ruta fuera del vault");
         }
@@ -66,6 +190,9 @@ impl Vault {
         }
         if !rel.ends_with(".md") {
             bail!("solo se admiten notas .md");
+        }
+        if !self.visible(&rel) {
+            bail!("fuera de lo compartido");
         }
         let p = self.path_for(&rel)?;
         Ok((rel, p))
@@ -91,6 +218,29 @@ impl Vault {
         Ok(rel)
     }
 
+    /// Write only if the note still matches `base` (its hash when it was read).
+    pub fn write_note_if(&self, input: &str, content: &str, base: Option<&str>) -> Result<String> {
+        let (rel, path) = self.note_path(input)?;
+        if path.is_dir() {
+            bail!("la ruta es un directorio");
+        }
+        let _guard = self
+            .account
+            .writing
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some(base) = base {
+            let current = fs::read(&path)
+                .map(|bytes| content_hash(&bytes))
+                .unwrap_or_default();
+            if current != base {
+                return Err(Conflict.into());
+            }
+        }
+        self.write_locked(&path, content.as_bytes())?;
+        Ok(rel)
+    }
+
     pub fn create_note(&self, input: &str, content: &str) -> Result<String> {
         let (rel, path) = self.note_path(input)?;
         if path.exists() {
@@ -101,6 +251,93 @@ impl Vault {
     }
 
     fn write_atomic(&self, path: &Path, content: &str) -> Result<()> {
+        let _guard = self
+            .account
+            .writing
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        self.write_locked(path, content.as_bytes())
+    }
+
+    /// Attachments and other files that are not notes.
+    pub fn write_file(&self, input: &str, bytes: &[u8]) -> Result<String> {
+        let rel = normalize_rel(input)?;
+        let lower = rel.to_lowercase();
+        if lower.ends_with(".md") || lower.ends_with(".markdown") {
+            bail!("las notas se guardan con /api/notes");
+        }
+        let path = self.safe_path(&rel)?;
+        if path.is_dir() {
+            bail!("la ruta es un directorio");
+        }
+        let _guard = self
+            .account
+            .writing
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        self.write_locked(&path, bytes)?;
+        Ok(rel)
+    }
+
+    pub fn delete_file(&self, input: &str) -> Result<String> {
+        let rel = normalize_rel(input)?;
+        let path = self.safe_path(&rel)?;
+        if !path.is_file() {
+            bail!("no existe el archivo {rel}");
+        }
+        fs::remove_file(&path)?;
+        Ok(rel)
+    }
+
+    /// Every file, for clients that keep a copy in sync.
+    pub fn manifest(&self) -> Vec<FileEntry> {
+        let mut out = Vec::new();
+        for entry in WalkDir::new(&self.root)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|e| !e.file_name().to_str().is_some_and(|s| s.starts_with('.')))
+            .flatten()
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+            let Ok(rel) = entry.path().strip_prefix(&self.root) else {
+                continue;
+            };
+            let Some(rel) = rel.to_str().map(|r| r.replace('\\', "/")) else {
+                continue;
+            };
+            if !self.visible(&rel) && self.only.is_some() {
+                continue;
+            }
+            let Ok(meta) = entry.metadata() else { continue };
+            let mtime = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let note = rel.to_lowercase().ends_with(".md");
+            let hash = if note && meta.len() <= 16 * 1024 * 1024 {
+                fs::read(entry.path()).ok().map(|b| content_hash(&b))
+            } else {
+                None
+            };
+            out.push(FileEntry {
+                path: rel,
+                size: meta.len(),
+                mtime,
+                note,
+                hash,
+            });
+        }
+        out.sort_by(|a, b| a.path.cmp(&b.path));
+        out
+    }
+
+    fn write_locked(&self, path: &Path, content: &[u8]) -> Result<()> {
+        self.ensure_within(path)?;
+        self.ensure_room(path, content.len() as u64)?;
         let parent = path.parent().unwrap_or(&self.root);
         fs::create_dir_all(parent)?;
         let nonce = SystemTime::now()
@@ -110,7 +347,7 @@ impl Vault {
         let tmp = parent.join(format!(".serlink-{nonce}.tmp"));
         {
             let mut f = fs::File::create(&tmp)?;
-            f.write_all(content.as_bytes())?;
+            f.write_all(content)?;
             f.sync_all()?;
         }
         fs::rename(&tmp, path)?;
@@ -132,6 +369,7 @@ impl Vault {
         if !from_path.exists() {
             bail!("no existe la nota {}", from_rel);
         }
+        self.ensure_within(&to_path)?;
         if to_path.exists() {
             bail!("ya existe una nota en {}", to_rel);
         }
@@ -205,6 +443,9 @@ impl Vault {
                 .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map(|d| d.as_secs())
                 .unwrap_or(0);
+            if !self.visible(&rel) {
+                continue;
+            }
             out.push(ScannedNote {
                 rel,
                 path: path.to_path_buf(),
@@ -296,6 +537,33 @@ impl Vault {
         }
         Ok(created)
     }
+}
+
+/// The note changed since it was read.
+#[derive(Debug)]
+pub struct Conflict;
+
+impl std::fmt::Display for Conflict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "la nota ha cambiado desde que la abriste")
+    }
+}
+
+impl std::error::Error for Conflict {}
+
+#[derive(serde::Serialize)]
+pub struct FileEntry {
+    pub path: String,
+    pub size: u64,
+    pub mtime: u64,
+    pub note: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hash: Option<String>,
+}
+
+/// Short content hash used for conflict checks and sync.
+pub fn content_hash(bytes: &[u8]) -> String {
+    crate::login::sha256_bytes(bytes)[..16].to_string()
 }
 
 pub struct ScannedNote {
@@ -567,3 +835,68 @@ tags: [diario]
 "#,
     ),
 ];
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+
+    #[test]
+    fn limits_growth_but_never_shrinking() {
+        let dir = std::env::temp_dir().join(format!("serlink-q-{}", crate::auth::random_token()));
+        let vault = Vault::new(dir.join("vault"), "Diario", Account::new(dir.clone())).unwrap();
+        vault.write_note("a", &"x".repeat(600)).unwrap();
+        vault.account.set_limit(1000);
+        vault.write_note("b", &"x".repeat(400)).unwrap();
+        assert_eq!(vault.usage(), 1000);
+
+        let error = vault.append_note("a", "y").unwrap_err();
+        assert!(error.is::<QuotaExceeded>());
+        assert!(vault.create_note("c", "z").is_err());
+        assert_eq!(vault.usage(), 1000);
+
+        // Over the limit (Plus ended): reading and trimming still work.
+        vault.account.set_limit(500);
+        vault.write_note("a", &"x".repeat(550)).unwrap();
+        assert!(vault.write_note("a", &"x".repeat(560)).is_err());
+        vault.delete_note("b").unwrap();
+        vault.write_note("a", "x").unwrap();
+        vault.write_note("b", &"x".repeat(499)).unwrap();
+
+        fs::remove_dir_all(dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod share_tests {
+    use super::*;
+
+    #[test]
+    fn shared_views_stay_inside() {
+        let dir = std::env::temp_dir().join(format!("serlink-s-{}", crate::auth::random_token()));
+        let account = Account::new(dir.clone());
+        let vault = Vault::new(dir.join("vault"), "Diario", account.clone()).unwrap();
+        vault.write_note("Publico/a", "# A [[Secreto]]").unwrap();
+        vault.write_note("Publico2/b", "fuera").unwrap();
+        vault.write_note("Secreto", "privado").unwrap();
+
+        let folder = Vault::open(vault.root.join("Publico"), "Diario", account.clone()).unwrap();
+        assert_eq!(folder.scan().len(), 1);
+        assert!(folder.read_note("../Secreto").is_err());
+        assert!(folder.safe_path("../Publico2/b.md").is_err());
+
+        let mut single = Vault::open(vault.root.clone(), "Diario", account).unwrap();
+        single.only = Some("Secreto.md".into());
+        assert_eq!(single.scan().len(), 1);
+        assert!(single.read_note("Publico/a").is_err());
+        assert!(single.safe_path("Secreto.md").is_err());
+
+        // Reading something missing must not create folders.
+        assert!(vault.read_note("No/Existe").is_err());
+        assert!(!vault.root.join("No").exists());
+
+        let hash = content_hash(b"privado");
+        assert!(vault.write_note_if("Secreto", "v2", Some("otro")).is_err());
+        vault.write_note_if("Secreto", "v2", Some(&hash)).unwrap();
+        fs::remove_dir_all(dir).ok();
+    }
+}

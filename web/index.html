@@ -39,6 +39,7 @@
       <circle cx="6.1" cy="17.1" r="1.9" fill="currentColor" stroke="none"/>
     </symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.1 4.1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -69,6 +70,8 @@
     <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.011c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.211 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.211 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="m4.6 12.8 6.3-6.3h6.6v6.6l-6.3 6.3a1.6 1.6 0 0 1-2.3 0l-4.3-4.3a1.6 1.6 0 0 1 0-2.3Z"/><circle cx="14.8" cy="8.9" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.8" r="2.4"/><circle cx="6.5" cy="12" r="2.4"/><circle cx="17.5" cy="18.2" r="2.4"/><path d="m8.6 10.8 6.8-3.8M8.6 13.2l6.8 3.8"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18l-1.8-5.4L4.5 10.8 10.2 9z"/><path d="M18.2 16.4l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol>
   </svg>
 
@@ -220,6 +223,14 @@
         </button>
       </div>
 
+      <div class="brain-switch">
+        <button id="brain-btn" class="brain-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="brain-pop">
+          <span class="brain-text"><span id="brain-name" class="brain-name">Principal</span><span id="brain-detail" class="brain-detail" hidden></span></span>
+          <svg aria-hidden="true"><use href="#i-swap"></use></svg>
+        </button>
+        <div id="brain-pop" class="brain-pop" hidden></div>
+      </div>
+
       <div class="search-box">
         <svg class="search-icon"><use href="#i-search"></use></svg>
         <input id="search" type="search" placeholder="Buscar en el cerebro…" autocomplete="off" spellcheck="false">
@@ -237,15 +248,20 @@
         <div id="tree" class="tree"></div>
       </div>
 
+      <button id="btn-plus" class="plus-row" type="button" hidden>
+        <svg><use href="#i-spark"></use></svg><span>Hazte Plus</span><span id="plus-row-size" class="plus-row-size"></span>
+      </button>
       <div class="sidebar-foot">
         <div class="user-chip" id="user-chip" title="">
           <img id="user-avatar" class="user-avatar" alt="" hidden>
           <span id="user-name" class="user-name">cuenta</span>
+          <button id="user-plus" class="plus-label" type="button" title="Tu plan" hidden>Plus</button>
         </div>
         <div class="foot-actions">
           <button id="btn-tokens" class="btn ghost tiny" title="Tokens de API">Tokens</button>
           <button id="btn-logout" class="btn ghost tiny">Salir</button>
         </div>
+        <a id="guest-login" class="btn primary guest-login" href="/">Iniciar sesión</a>
       </div>
     </aside>
     <div id="sidebar-scrim" class="scrim hidden"></div>
@@ -257,6 +273,7 @@
         <nav id="crumbs" class="crumbs" aria-label="Ruta"></nav>
         <div class="actions">
           <button id="btn-preview" class="icon" title="Cambiar vista (Ctrl+E)" aria-label="Cambiar vista"><svg><use href="#i-columns"></use></svg></button>
+          <button id="btn-share" class="icon" title="Compartir" aria-label="Compartir" hidden><svg><use href="#i-share"></use></svg></button>
           <button id="btn-links" class="icon inspector-toggle" title="Enlaces y detalles" aria-label="Enlaces"><svg><use href="#i-backlinks"></use></svg></button>
           <button id="btn-rename" class="icon" title="Renombrar" aria-label="Renombrar"><svg><use href="#i-edit"></use></svg></button>
           <button id="btn-delete" class="icon danger" title="Borrar" aria-label="Borrar"><svg><use href="#i-trash"></use></svg></button>
@@ -295,6 +312,13 @@
       </div>
 
       <footer class="statusbar">
+        <div id="storage" class="storage" hidden>
+          <button id="storage-btn" class="storage-btn" type="button" aria-expanded="false" aria-controls="storage-pop">
+            <span id="storage-bar" class="storage-bar"><span></span></span>
+            <span class="sr-only">Espacio usado: </span><span id="storage-text"></span>
+          </button>
+          <div id="storage-pop" class="storage-pop" role="region" aria-label="Desglose del espacio" hidden></div>
+        </div>
         <span id="status-path" class="status-path"></span>
         <span id="status-info" class="status-info"></span>
         <span id="status-save" class="status-save"></span>
@@ -317,6 +341,10 @@
         <section class="insp-section">
           <h3>Enlaces salientes <span id="outlinks-count" class="count"></span></h3>
           <div id="outlinks" class="link-list"></div>
+        </section>
+        <section id="bridges-section" class="insp-section" hidden>
+          <h3>Une con otros cerebros</h3>
+          <div id="bridges"></div>
         </section>
         <section class="insp-section">
           <h3>Etiquetas</h3>
@@ -351,7 +379,7 @@
       <header class="tokens-head">
         <div>
           <h2>Tokens de API</h2>
-          <p>Para conectar una IA o un script a tu cerebro. Solo se muestran una vez.</p>
+          <p>Uno por cada IA o script que conectes. Solo se muestran una vez.</p>
         </div>
         <button id="btn-tokens-close" class="icon" aria-label="Cerrar"><svg><use href="#i-x"></use></svg></button>
       </header>
@@ -359,7 +387,7 @@
         <input id="token-name" type="text" maxlength="60" placeholder="Nombre (Claude, script…)" autocomplete="off">
         <button class="btn primary" type="submit">Generar</button>
       </form>
-      <p id="token-note" class="token-note">Solo puede haber un token activo. Para generar otro, borra el actual.</p>
+      <p id="token-note" class="token-note">Has llegado al máximo de tokens. Borra alguno que no uses para generar otro.</p>
       <div id="token-reveal" class="token-reveal hidden">
         <p><strong>Cópialo ahora.</strong> No podrás volver a verlo; si lo pierdes, bórralo y genera otro.</p>
         <div class="token-box">
@@ -369,6 +397,44 @@
       </div>
       <div id="token-list" class="token-list"></div>
       <p class="tokens-foot">Se usa como <code>Authorization: Bearer &lt;token&gt;</code> en la API y en tu configuración MCP. <a href="/agent.txt" target="_blank" rel="noopener">Guía para agentes</a></p>
+    </div>
+  </div>
+
+  <div id="plan-modal" class="modal-wrap hidden" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+    <div class="tokens-card plan-card">
+      <svg class="plan-sky" viewBox="0 0 500 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <defs><radialGradient id="pl-a"><stop stop-color="#7fb4f0" stop-opacity=".75"/><stop offset=".4" stop-color="#7fb4f0" stop-opacity=".2"/><stop offset="1" stop-color="#7fb4f0" stop-opacity="0"/></radialGradient><radialGradient id="pl-b"><stop stop-color="#7fd6c2" stop-opacity=".75"/><stop offset=".4" stop-color="#7fd6c2" stop-opacity=".2"/><stop offset="1" stop-color="#7fd6c2" stop-opacity="0"/></radialGradient><radialGradient id="pl-g"><stop stop-color="#e0c36a" stop-opacity=".75"/><stop offset=".4" stop-color="#e0c36a" stop-opacity=".2"/><stop offset="1" stop-color="#e0c36a" stop-opacity="0"/></radialGradient></defs>
+        <g class="pl-dust"><circle cx="171" cy="44" r="1"/><circle cx="339" cy="18" r="0.5"/><circle cx="426" cy="143" r="0.5"/><circle cx="193" cy="155" r="0.5"/><circle cx="471" cy="135" r="0.6"/><circle cx="25" cy="28" r="1"/><circle cx="220" cy="23" r="0.6"/><circle cx="52" cy="147" r="1"/><circle cx="36" cy="150" r="0.5"/><circle cx="491" cy="63" r="0.5"/><circle cx="301" cy="155" r="1"/><circle cx="31" cy="62" r="0.5"/><circle cx="291" cy="40" r="0.8"/><circle cx="220" cy="42" r="0.5"/><circle cx="298" cy="84" r="0.6"/><circle cx="58" cy="154" r="0.6"/><circle cx="196" cy="30" r="0.5"/><circle cx="294" cy="21" r="0.6"/><circle cx="260" cy="142" r="1"/><circle cx="403" cy="86" r="1"/><circle cx="305" cy="122" r="0.8"/><circle cx="159" cy="69" r="0.6"/><circle cx="363" cy="68" r="0.5"/><circle cx="300" cy="82" r="1"/><circle cx="454" cy="93" r="1"/><circle cx="153" cy="161" r="0.5"/><circle cx="66" cy="137" r="1"/><circle cx="90" cy="93" r="0.6"/><circle cx="483" cy="131" r="1"/><circle cx="26" cy="25" r="0.8"/><circle cx="180" cy="95" r="1"/><circle cx="302" cy="122" r="0.5"/><circle cx="436" cy="29" r="0.8"/><circle cx="248" cy="22" r="0.5"/><circle cx="380" cy="85" r="1"/><circle cx="151" cy="104" r="0.8"/><circle cx="17" cy="124" r="0.8"/><circle cx="92" cy="162" r="0.5"/><circle cx="258" cy="21" r="0.6"/><circle cx="399" cy="79" r="0.6"/><circle cx="384" cy="69" r="1"/><circle cx="206" cy="133" r="0.5"/><circle cx="91" cy="120" r="1"/><circle cx="287" cy="77" r="0.6"/><circle cx="425" cy="116" r="0.8"/><circle cx="367" cy="112" r="0.8"/><circle cx="355" cy="103" r="0.6"/><circle cx="83" cy="27" r="0.6"/><circle cx="83" cy="65" r="0.6"/><circle cx="12" cy="130" r="0.6"/><circle cx="140" cy="78" r="0.5"/><circle cx="80" cy="113" r="0.8"/><circle cx="318" cy="150" r="0.8"/><circle cx="493" cy="38" r="0.5"/></g>
+        <ellipse cx="122" cy="106" rx="118" ry="80" fill="url(#pl-a)" opacity=".2"/>
+        <ellipse cx="392" cy="96" rx="112" ry="78" fill="url(#pl-b)" opacity=".2"/>
+        <path class="pl-line" d="M58 62L96 104M96 104L70 146M96 104L140 132M96 104L150 74M140 132L186 110M150 74L186 110"/>
+        <path class="pl-line" d="M334 84L372 48M372 48L420 66M334 84L388 112M388 112L438 122M420 66L438 122M388 112L360 146"/>
+        <path class="pl-bridge" pathLength="1" d="M186 110C232 142 288 124 334 84"/>
+        <circle cx="58" cy="62" r="8.4" fill="url(#pl-a)"/><circle cx="58" cy="62" r="2" class="pl-core"/><circle cx="96" cy="104" r="13.4" fill="url(#pl-a)"/><circle cx="96" cy="104" r="3.2" class="pl-core"/><circle cx="70" cy="146" r="7.6" fill="url(#pl-a)"/><circle cx="70" cy="146" r="1.8" class="pl-core"/><circle cx="140" cy="132" r="9.2" fill="url(#pl-a)"/><circle cx="140" cy="132" r="2.2" class="pl-core"/><circle cx="150" cy="74" r="8.4" fill="url(#pl-a)"/><circle cx="150" cy="74" r="2" class="pl-core"/>
+        <circle cx="372" cy="48" r="8.4" fill="url(#pl-b)"/><circle cx="372" cy="48" r="2" class="pl-core"/><circle cx="420" cy="66" r="10.1" fill="url(#pl-b)"/><circle cx="420" cy="66" r="2.4" class="pl-core"/><circle cx="388" cy="112" r="9.2" fill="url(#pl-b)"/><circle cx="388" cy="112" r="2.2" class="pl-core"/><circle cx="438" cy="122" r="12.6" fill="url(#pl-b)"/><circle cx="438" cy="122" r="3" class="pl-core"/><circle cx="360" cy="146" r="7.6" fill="url(#pl-b)"/><circle cx="360" cy="146" r="1.8" class="pl-core"/>
+        <circle cx="186" cy="110" r="12.6" fill="url(#pl-g)"/><circle cx="186" cy="110" r="3" class="pl-core"/><circle cx="334" cy="84" r="12.6" fill="url(#pl-g)"/><circle cx="334" cy="84" r="3" class="pl-core"/>
+      </svg>
+      <button id="btn-plan-close" class="icon" type="button" aria-label="Cerrar"><svg><use href="#i-x"></use></svg></button>
+      <div class="plan-body">
+        <h2 id="plan-title"></h2>
+        <p id="plan-lead"></p>
+        <table class="plan-table">
+          <thead><tr><td></td><th scope="col" class="plan-was">Gratis</th><th scope="col">Plus</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Espacio</th><td class="plan-was"><span id="plan-free"></span></td><td><span id="plan-plus"></span></td></tr>
+          <tr><th scope="row">Cerebros, cada uno con su grafo</th><td class="plan-was">1</td><td>Varios</td></tr>
+          <tr><th scope="row">Publicar cerebros y notas con un enlace</th><td class="plan-was"><span class="plan-no" role="img" aria-label="No"></span></td><td><svg class="plan-yes" role="img" aria-label="Sí"><use href="#i-check"></use></svg></td></tr>
+          <tr><th scope="row">Invitar a gente a leer o editar</th><td class="plan-was"><span class="plan-no" role="img" aria-label="No"></span></td><td><svg class="plan-yes" role="img" aria-label="Sí"><use href="#i-check"></use></svg></td></tr>
+          <tr><th scope="row">Unir un cerebro con otro</th><td class="plan-was"><span class="plan-no" role="img" aria-label="No"></span></td><td><svg class="plan-yes" role="img" aria-label="Sí"><use href="#i-check"></use></svg></td></tr>
+          </tbody>
+        </table>
+        <p id="plan-wait" class="plan-wait" role="status" hidden>Termina el pago en la otra pestaña. Plus se activará aquí solo.</p>
+        <div class="plan-actions">
+          <a id="plan-go" class="btn primary" target="_blank" rel="noopener"></a>
+          <button id="btn-plan-cancel" class="btn ghost" type="button">Ahora no</button>
+        </div>
+        <p id="plan-facts" class="plan-facts">Se paga cada mes con tus TBC y verás el precio antes de aceptar. Puedes cancelar cuando quieras desde tu perfil de The Indie Brand. Si lo dejas, tus notas no se borran.</p>
+      </div>
     </div>
   </div>
 

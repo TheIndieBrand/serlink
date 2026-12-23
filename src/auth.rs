@@ -46,15 +46,46 @@ pub struct Identity {
     pub via: AuthVia,
     /// Set when the request used an API token (so the UI can mark it as "current").
     pub token_id: Option<String>,
+    /// Brain or share the request is about (`?brain=`), `main` by default.
+    pub brain: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AuthVia {
     Login,
     Token,
+    /// Nobody signed in: only public shares can be read.
+    Public,
 }
 
 impl Identity {
+    pub fn anonymous(brain: String) -> Self {
+        Self {
+            user_id: String::new(),
+            name: String::new(),
+            avatar: None,
+            via: AuthVia::Public,
+            token_id: None,
+            brain,
+        }
+    }
+
+    /// Identity for `serlink mcp` on this machine: treated like an API token.
+    pub fn local(user_id: &str) -> Self {
+        Self {
+            user_id: user_id.to_string(),
+            name: String::new(),
+            avatar: None,
+            via: AuthVia::Token,
+            token_id: None,
+            brain: crate::spaces::MAIN.to_string(),
+        }
+    }
+
+    pub fn is_anonymous(&self) -> bool {
+        self.via == AuthVia::Public
+    }
+
     pub fn is_token(&self) -> bool {
         self.via == AuthVia::Token
     }
@@ -93,10 +124,30 @@ pub fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
     None
 }
 
+/// Read-only routes a visitor without an account may use on a public share.
+fn public_read(path: &str) -> bool {
+    matches!(
+        path,
+        "/api/list"
+            | "/api/search"
+            | "/api/tags"
+            | "/api/tag"
+            | "/api/graph"
+            | "/api/stats"
+            | "/api/recent"
+            | "/api/space"
+    ) || path.starts_with("/api/notes/")
+        || path.starts_with("/api/files/")
+}
+
 pub fn query_token(uri: &axum::http::Uri) -> Option<String> {
+    query_param(uri, "token")
+}
+
+pub fn query_param(uri: &axum::http::Uri, name: &str) -> Option<String> {
     uri.query()?.split('&').find_map(|pair| {
         let (key, value) = pair.split_once('=')?;
-        if key == "token" {
+        if key == name {
             Some(
                 percent_encoding::percent_decode_str(value)
                     .decode_utf8_lossy()
@@ -128,6 +179,7 @@ async fn resolve(state: &Arc<AppState>, headers: &HeaderMap, uri: &axum::http::U
                     avatar: user.avatar,
                     via: AuthVia::Token,
                     token_id: Some(token_id),
+                    brain: String::new(),
                 }),
                 login_down: false,
             };
@@ -152,6 +204,7 @@ async fn resolve(state: &Arc<AppState>, headers: &HeaderMap, uri: &axum::http::U
                         avatar: user.avatar,
                         via: AuthVia::Login,
                         token_id: None,
+                        brain: String::new(),
                     }),
                     login_down: false,
                 };
@@ -185,15 +238,25 @@ pub async fn require_auth(
 ) -> Response {
     let path = request.uri().path().to_string();
     let api = path.starts_with("/api/");
-    let gated = path == "/mcp" || (api && path != "/api/me");
+    // An app that has no token yet asks for one here (see connect.rs).
+    let connecting = path == "/api/connect" || path == "/api/connect/token";
+    let gated = path == "/mcp" || (api && path != "/api/me" && !connecting);
     let needs_identity = gated || path == "/api/me";
     if !needs_identity {
         return next.run(request).await;
     }
 
+    let brain =
+        query_param(request.uri(), "brain").unwrap_or_else(|| crate::spaces::MAIN.to_string());
     let resolved = resolve(&state, request.headers(), request.uri()).await;
-    if let Some(identity) = resolved.identity {
+    if let Some(mut identity) = resolved.identity {
+        identity.brain = brain;
         request.extensions_mut().insert(identity);
+        return next.run(request).await;
+    }
+    // Public shares can be read without an account.
+    if brain.starts_with('s') && request.method() == axum::http::Method::GET && public_read(&path) {
+        request.extensions_mut().insert(Identity::anonymous(brain));
         return next.run(request).await;
     }
     if resolved.login_down {
